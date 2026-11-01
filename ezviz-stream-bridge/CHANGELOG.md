@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.17
+
+- The parameter-set cache now covers the cameras that speak MPEG-PS instead of RTP, which is
+  what several battery models send (the BC1C among them). The bridge reads the video PES
+  packets of a stream that opens normally, keeps the last HEVC VPS/SPS/PPS it sees, and when
+  a later connection joins mid-GOP with none it writes those sets in a PES of their own,
+  timestamped, ahead of the camera's packets. The camera's stream itself is untouched, so the
+  audio keeps arriving with the picture. A join against a cold cache keeps the old behaviour:
+  the bridge cannot hand over parameter sets it has never received, so the first session after
+  a restart must open a stream that carries them.
+
 ## 0.1.16
 
 - The bridge's log now says its version in the first line, read from the installed
