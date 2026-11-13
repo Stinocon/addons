@@ -105,7 +105,7 @@ audio_window: 2                   # seconds to read ahead for the camera's audio
                                   # FFmpeg; 0 serves video only
 ```
 
-Two more options are optional and hidden until you enable *Show unused optional configuration
+Three more options are optional and hidden until you enable *Show unused optional configuration
 options*. Leave them out and the defaults apply:
 
 ```yaml
@@ -113,7 +113,15 @@ first_video_timeout: 25           # seconds a session waits for the camera's fir
                                   # before giving up; 0 waits indefinitely
 timeout_cooldown: 30              # seconds a new session is held back after the camera went
                                   # offline mid-stream; 0 disables the pause
+max_stream_duration: 3600         # optional hard cap on one shared upstream; 0 disables it
 ```
+
+Concurrent HTTP consumers for one camera share the same EZVIZ session and remux. A late consumer
+joins the rolling stream; a slow one is disconnected if its bounded buffer fills. The upstream
+closes when the last consumer leaves. `max_stream_duration` closes all consumers after the
+configured lifetime; it is disabled unless explicitly set, and clients that reconnect start a
+new upstream session. A consumer is also dropped if it stops accepting socket writes for five
+seconds.
 
 A slow-waking battery camera that keeps ending with `reason='no video'` may need a longer
 `first_video_timeout` — but go2rtc gives up on a source after 30 s, so values above that only

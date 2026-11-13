@@ -32,7 +32,7 @@ ARG PYEZVIZAPI_VERSION="1.0.5.0"
 # shipped whatever main held then. A commit is immutable; the version check further down
 # fails the build if this one does not carry the version config.yaml declares. Bump the two
 # together.
-ARG BRIDGE_REF="3ccb4bb08351488080a4e059111add10a16f1104"
+ARG BRIDGE_REF="28e537535ca120d9511e4af5d4aab97f31691d2b"
 
 ENV \
     LANG="C.UTF-8" \
@@ -103,6 +103,7 @@ RUN \
     && python3 -m ezviz_stream_bridge.proxy --help | grep -q -- --log-ffmpeg-stderr \
     && python3 -m ezviz_stream_bridge.proxy --help | grep -q -- --audio-window \
     && python3 -m ezviz_stream_bridge.proxy --help | grep -q -- --timeout-cooldown \
+    && python3 -m ezviz_stream_bridge.proxy --help | grep -q -- --max-stream-duration \
     && ffmpeg -hide_banner -version > /dev/null \
     && python3 -c "from pyezvizapi.cloud_stream import open_cloud_stream" \
     && python3 -c "from pyezvizapi.stream import VtmChannel, rtp_payload" \

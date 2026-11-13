@@ -1,6 +1,6 @@
 name: "EZVIZ Stream Bridge"
 url: https://github.com/Stinocon/addons/tree/master/ezviz-stream-bridge
-version: "0.1.18"
+version: "0.1.19"
 slug: ezviz_stream_bridge
 description: "Serves EZVIZ camera video and audio as MPEG-TS over HTTP, so go2rtc and Frigate can use cameras that expose no RTSP."
 
@@ -72,5 +72,7 @@ schema:
   # camera timeout (0 disables it).
   first_video_timeout: float(0,120)?
   timeout_cooldown: float(0,600)?
+  # Maximum lifetime of the shared upstream session. Disabled unless explicitly set.
+  max_stream_duration: float(0,86400)?
 
 image: stfncntr/{arch}-addon-ezviz-stream-bridge
