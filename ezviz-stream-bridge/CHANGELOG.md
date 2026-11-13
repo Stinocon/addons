@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.19
+
+- Concurrent stream consumers for the same camera now share one EZVIZ cloud session and FFmpeg
+  remux. A late consumer receives a bounded rolling MPEG-TS tail and joins the live output; a
+  slow consumer is disconnected when its private buffer fills, so it cannot stall other clients.
+  The upstream ends when the last consumer leaves.
+- Added optional `max_stream_duration`, disabled by default. When set, it closes every consumer
+  at that upstream age; clients that reconnect open a new shared session.
+- The add-on pins the bridge commit that implements this release.
+
 ## 0.1.18
 
 - **A camera no longer goes dark when the EZVIZ session expires.** Each camera's proxy holds the
