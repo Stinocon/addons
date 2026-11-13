@@ -1,6 +1,6 @@
 name: "EZVIZ Stream Bridge"
 url: https://github.com/Stinocon/addons/tree/master/ezviz-stream-bridge
-version: "0.1.17"
+version: "0.1.18"
 slug: ezviz_stream_bridge
 description: "Serves EZVIZ camera video and audio as MPEG-TS over HTTP, so go2rtc and Frigate can use cameras that expose no RTSP."
 
@@ -17,10 +17,11 @@ boot: auto
 
 # No ingress: what this serves is a media stream for other containers, not a web page.
 #
-# The ports are declared but left unmapped, because they are usually not needed: an add-on
-# in the same Supervisor network reaches this one by hostname, and go2rtc inside Frigate
-# does exactly that. Map them only for a Frigate running outside Home Assistant, and
-# remember that doing so publishes an unauthenticated stream on the LAN.
+# The ports are declared but left unmapped, so nothing is published until the user maps one.
+# Map each camera's port in the Network tab to use it -- from Frigate too: an add-on hostname
+# such as `local-ezviz_stream_bridge` does not resolve from a store-installed add-on's
+# container, so consumers reach the stream at the Home Assistant host IP. Mapping a port
+# publishes an unauthenticated stream on the LAN.
 ports:
   8558/tcp: null
   8559/tcp: null
@@ -28,7 +29,7 @@ ports:
   8561/tcp: null
   8562/tcp: null
 ports_description:
-  8558/tcp: "First camera (only needed by consumers outside Home Assistant)"
+  8558/tcp: "First camera: map it, then use http://<home-assistant-ip>:<port>/<serial>.ts"
   8559/tcp: "Second camera"
   8560/tcp: "Third camera"
   8561/tcp: "Fourth camera"
@@ -65,5 +66,11 @@ schema:
   # Seconds the bridge reads ahead for the camera's audio before it starts FFmpeg, which is what
   # lets a stream carry its sound. 0 serves video only.
   audio_window: float(0,10)
+  # Optional, and deliberately absent from `options`: unset, the bridge's own defaults apply
+  # (25 s and 30 s), so the numbers have one home. Seconds a session waits for the camera's
+  # first video packet (0 waits indefinitely), and seconds a new session is withheld after a
+  # camera timeout (0 disables it).
+  first_video_timeout: float(0,120)?
+  timeout_cooldown: float(0,600)?
 
 image: stfncntr/{arch}-addon-ezviz-stream-bridge

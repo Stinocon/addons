@@ -26,7 +26,13 @@ ARG BUILD_ARCH=aarch64
 # check both are still there, because losing either would not fail at build time -- it would
 # fail as a cloud session nobody can close, on a battery.
 ARG PYEZVIZAPI_VERSION="1.0.5.0"
-ARG BRIDGE_REF="main"
+# The bridge, pinned to the commit this add-on version was released with -- not to a branch.
+# Before 0.1.18 this was `main`, cloned when the image was built, so the same add-on version
+# could carry different code depending on the day it was built, and rebuilding an old version
+# shipped whatever main held then. A commit is immutable; the version check further down
+# fails the build if this one does not carry the version config.yaml declares. Bump the two
+# together.
+ARG BRIDGE_REF="3ccb4bb08351488080a4e059111add10a16f1104"
 
 ENV \
     LANG="C.UTF-8" \
@@ -45,13 +51,12 @@ RUN \
     fi
 
 # ffmpeg remuxes the camera payload into MPEG-TS with codec copy only -- it never
-# transcodes, which is why this runs fine without a GPU. git fetches the bridge below.
+# transcodes, which is why this runs fine without a GPU.
 RUN \
     apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates \
         ffmpeg \
-        git \
         python3 \
         python3-venv \
     && rm -rf /var/lib/apt/lists/*
@@ -66,16 +71,23 @@ RUN pip install "pyezvizapi==${PYEZVIZAPI_VERSION}"
 # ---------------------------------------------------------------------------------------
 # The bridge
 # ---------------------------------------------------------------------------------------
-# Cache-bust: the content of this file changes on every commit, which invalidates the clone
-# below. Without it BuildKit would reuse the cached layer and the add-on would quietly ship
-# old code while reporting the new version.
-ADD https://api.github.com/repos/Stinocon/ezviz-stream-bridge/commits/${BRIDGE_REF} /tmp/bridge-source.json
+# The source archive of exactly that commit; no git needed in the image. No cache-bust either,
+# which `main` needed: a different commit is a different URL, so the layer is rebuilt exactly
+# when the pinned code changes -- and the build no longer calls the GitHub API, whose
+# unauthenticated rate limit could fail it.
+RUN pip install "https://github.com/Stinocon/ezviz-stream-bridge/archive/${BRIDGE_REF}.tar.gz"
 
+# The pinned commit has to be the release this add-on version names. BUILD_VERSION is the
+# add-on version the builder passes in; a mismatch means BRIDGE_REF was not bumped with
+# config.yaml (or was bumped alone), and an image labelled with one version would run another.
+ARG BUILD_VERSION
 RUN \
-    git clone --depth 1 --branch "${BRIDGE_REF}" \
-        https://github.com/Stinocon/ezviz-stream-bridge.git /tmp/bridge \
-    && pip install /tmp/bridge \
-    && rm -rf /tmp/bridge /tmp/bridge-source.json
+    if [ -n "${BUILD_VERSION}" ]; then \
+        python3 -c "import sys, ezviz_stream_bridge as bridge; \
+sys.exit(0 if bridge.__version__ == sys.argv[1] else \
+f'bridge {bridge.__version__} at BRIDGE_REF, but the add-on is {sys.argv[1]}: bump BRIDGE_REF')" \
+            "${BUILD_VERSION}"; \
+    fi
 
 # ---------------------------------------------------------------------------------------
 # What the image promises, checked while it is still being built
@@ -90,6 +102,7 @@ RUN \
     && python3 -m ezviz_stream_bridge.proxy --help | grep -q -- --first-video-timeout \
     && python3 -m ezviz_stream_bridge.proxy --help | grep -q -- --log-ffmpeg-stderr \
     && python3 -m ezviz_stream_bridge.proxy --help | grep -q -- --audio-window \
+    && python3 -m ezviz_stream_bridge.proxy --help | grep -q -- --timeout-cooldown \
     && ffmpeg -hide_banner -version > /dev/null \
     && python3 -c "from pyezvizapi.cloud_stream import open_cloud_stream" \
     && python3 -c "from pyezvizapi.stream import VtmChannel, rtp_payload" \
@@ -104,7 +117,6 @@ assert 'include_control' in inspect.signature(VtmStreamClient.iter_packets).para
 
 COPY rootfs /
 
-ARG BUILD_VERSION
 LABEL \
     io.hass.name="EZVIZ Stream Bridge" \
     io.hass.description="EZVIZ camera video as MPEG-TS for go2rtc and Frigate" \

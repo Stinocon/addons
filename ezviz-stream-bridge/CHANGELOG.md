@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.18
+
+- **A camera no longer goes dark when the EZVIZ session expires.** Each camera's proxy holds the
+  session token and renews it with EZVIZ as it goes; when EZVIZ refused that renewal, every
+  stream of that camera failed until the add-on was restarted by hand. Now the proxy ends its
+  streams (`reason='session expired'`), the bridge renews the session or logs in again, and the
+  camera is back within seconds. A session renewed during the start-up check is also stored, so
+  the cameras start on it instead of each renewing the old one.
+- **Encrypted HEVC streams are recognised instead of cached.** A camera with *Video Encryption*
+  on keeps the headers of its parameter sets and encrypts the rest, so 0.1.17 cached them and
+  handed them to every later connection, where FFmpeg refused them again (`VPS 6 does not
+  exist`, `PPS id out of range`). The bridge now reads the fields a decoder checks, keeps only
+  parameter sets that read, and when a camera sends none that do it says so once, naming the
+  setting to turn off. Cameras with encryption off are unaffected.
+- **Two new optional settings**, hidden until *Show unused optional configuration options* is
+  on: `first_video_timeout` (how long a session waits for the camera's first video, 25 s by
+  default) and `timeout_cooldown` (the pause after a camera timeout, 30 s by default). Left
+  unset, nothing changes.
+- **Every build of a version is the same build.** The image used to fetch the bridge's `main`
+  branch when it was built, so rebuilding a version could ship different code. It now installs
+  the exact bridge commit of the release, and the build fails if that commit does not carry the
+  add-on's version. The build also no longer needs git or a call to the GitHub API.
+- The port descriptions now say what the log and the README already did: map the camera's port
+  and use the Home Assistant IP, from Frigate too.
+- Internally, the bridge's streaming code is split into smaller modules, with no change in
+  behaviour, and its tests now run on GitHub for every change.
+
 ## 0.1.17
 
 - The parameter-set cache now covers the cameras that speak MPEG-PS instead of RTP, which is
