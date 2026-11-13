@@ -42,7 +42,9 @@ session on its own; it only needs a human for the first one.
 app). With it on, the video arrives encrypted, and decrypting it needs the camera's media key,
 which the cloud only hands to a **rights-elevated** session — asking for it returns
 `resultCode 20002` and sends a verification code to your email. That is the same wall as the
-first setting: nobody is there to read the mail.
+first setting: nobody is there to read the mail. On HEVC cameras the add-on recognises a stream
+that is still encrypted and says so in its log (`the camera's HEVC parameter sets do not read
+… turn it off for this camera in the EZVIZ app`).
 
 Unlike the official integration, this add-on does **not** need the camera's six-letter
 verification code at all. Do not put it in the password field.
@@ -102,6 +104,20 @@ log_ffmpeg_stderr: false          # true = log FFmpeg's own stderr, and the lead
 audio_window: 2                   # seconds to read ahead for the camera's audio before starting
                                   # FFmpeg; 0 serves video only
 ```
+
+Two more options are optional and hidden until you enable *Show unused optional configuration
+options*. Leave them out and the defaults apply:
+
+```yaml
+first_video_timeout: 25           # seconds a session waits for the camera's first video packet
+                                  # before giving up; 0 waits indefinitely
+timeout_cooldown: 30              # seconds a new session is held back after the camera went
+                                  # offline mid-stream; 0 disables the pause
+```
+
+A slow-waking battery camera that keeps ending with `reason='no video'` may need a longer
+`first_video_timeout` — but go2rtc gives up on a source after 30 s, so values above that only
+help consumers other than go2rtc.
 
 Up to five cameras, on ports 8558-8562, one port each.
 
@@ -375,11 +391,15 @@ not known.
 
 `reason` says how a session ended: `client disconnected` (the consumer went away — noticed within
 half a second, even when no video was flowing), `no video` (the camera never woke within the
-budget), `stream ended`, `camera timeout` or `error`. A `camera timeout` — the camera went
-offline mid-stream — also arms a 30 s cooldown before the next session may open, so a reconnect
-loop in the consumer cannot wake the camera straight back up; the log announces it with
-`next wake delayed …`, the wait ends early if the consumer leaves, and `--timeout-cooldown` tunes
-it (`0` disables it).
+budget), `stream ended`, `camera timeout`, `session expired` or `error`. A `camera timeout` — the
+camera went offline mid-stream — also arms a 30 s cooldown before the next session may open, so a
+reconnect loop in the consumer cannot wake the camera straight back up; the log announces it with
+`next wake delayed …`, the wait ends early if the consumer leaves, and the `timeout_cooldown`
+option tunes it (`0` disables it).
+
+`session expired` means the EZVIZ cloud stopped accepting the add-on's session while the
+stream was running. The camera's proxy then restarts on its own: the bridge renews the session
+(or logs in again) and the next request works, with no restart of the add-on needed.
 
 A camera does not always send MPEG-PS. This family sends both that and RTP carrying H.264 or
 HEVC, and no single FFmpeg input format reads both — so the add-on reads the leading video
