@@ -6,7 +6,7 @@ FROM $BUILD_FROM
 # is what keeps a release honest: rebuilding an already-published tag after
 # master moved on fails here, instead of silently shipping different code under
 # the same version. Keep it in sync with the CHANGELOG's "Requires" line.
-ARG BRIDGE_VERSION=0.15.24
+ARG BRIDGE_VERSION=0.15.25
 
 ENV LANG=C.UTF-8
 
