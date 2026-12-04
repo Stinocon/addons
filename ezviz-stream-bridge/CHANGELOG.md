@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.21
+
+- Each `GET /status` on the stream's port is now logged like a stream connection, so probing
+  the port leaves a trace in the add-on log instead of silently answering. `/status` and the
+  reserved `--path` are documented in the source README.
+- The add-on pins the bridge commit that implements this release.
+
+
 ## 0.1.20
 
 - The EZVIZ token file is now created owner-only from the first byte, instead of being
