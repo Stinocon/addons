@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.3 - BRIDGE 0.15.23: PIR ZONES SHOW AS MOTION SENSORS
+
+- **MOTION DEVICE CLASS FOR PIR ZONES**: the per-zone alarm binary sensor was always
+  `device_class: safety`. Zones that resolve to motion (zone type "Interna", or a name/type
+  containing "PIR") now get `device_class: motion`, so Home Assistant shows the running-man
+  icon and treats them as motion sensors. `unique_id` is unchanged, existing entities keep
+  their `entity_id` and are updated in place — no history gap.
+- No option changes. Requires ialarm-mqtt 0.15.23.
+
 ## 1.5.2 - BRIDGE 0.15.22: ZONES 100-128 BYPASSABLE, NO MORE CRASHES ON EMPTY EVENTS
 
 - **ZONES 100-128 REACHABLE OVER MQTT**: the arm/disarm and bypass topics matched at most two digits, so a bypass on zone 100+ was silently dropped. Three digits now, up to the 128 the panel supports.
