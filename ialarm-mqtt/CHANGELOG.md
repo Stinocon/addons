@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.2 - BRIDGE 0.15.22: ZONES 100-128 BYPASSABLE, NO MORE CRASHES ON EMPTY EVENTS
+
+- **ZONES 100-128 REACHABLE OVER MQTT**: the arm/disarm and bypass topics matched at most two digits, so a bypass on zone 100+ was silently dropped. Three digits now, up to the 128 the panel supports.
+- **EMPTY PUSH EVENTS**: a push notification carrying no data threw inside the event handler and surfaced as a connection error; it is now skipped with a warning, as originally intended.
+- **THREE SMALL CRASHES**: the bridge's config null-check now runs before the config is dereferenced, `npm run generate-yaml` points at the script that actually exists, and clearing the message cache for a topic that was never cached no longer throws.
+- No entity, option or topic changes. Requires ialarm-mqtt 0.15.22.
+
 ## 1.5.1 - THE START-UP LOG IS FINALLY QUIET
 
 - **THE BLOCK THAT SURVIVED**: 1.5.0 was meant to move the noisy discovery logging to debug,
