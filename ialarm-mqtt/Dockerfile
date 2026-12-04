@@ -23,8 +23,10 @@ RUN \
 WORKDIR  /app
 # Cache-bust: this file's content changes whenever the source repo's master HEAD
 # changes, which invalidates the git clone + npm install layers below. Without it
-# BuildKit caches the clone and the add-on would ship stale code.
-ADD https://api.github.com/repos/Stinocon/ialarm-mqtt/commits/master /tmp/ialarm-source.json
+# BuildKit caches the clone and the add-on would ship stale code. git ls-remote
+# (smart HTTP) is used instead of the api.github.com REST endpoint: the REST API
+# rate-limits unauthenticated requests from runner IPs and fails the build with 403.
+RUN git ls-remote https://github.com/Stinocon/ialarm-mqtt.git refs/heads/master > /tmp/ialarm-source.txt
 RUN git clone --depth 1 --branch master https://github.com/Stinocon/ialarm-mqtt.git
 
 #install deps
