@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.5.5 - BRIDGE 0.15.25: THE RESET SWITCHES STOP TRIPPING THE CONNECTION SENSOR
+
+- **NO MORE TEMPLATE ERRORS ON THE RESET SWITCHES**: flipping Cache Reset or Discovery Reset made
+  the connection sensor's templates error out (two errors and a warning per flip): the ack
+  published on the communication status topic carried only the switch keys, while the sensor reads
+  `connectionStatus` off the same payload. Every message on that topic now carries the full shape,
+  and the ack is forced past the message cache so the switch feedback keeps working.
+- **ONE WARNING LESS AT EVERY START**: `Invalid state message '' from ialarm/alarm/diagnostics` was
+  logged at every bridge start, with every version since the diagnostics feature. It was never an
+  empty payload: the last poll sensor's template rendered an empty string until the first
+  successful read, and the timestamp parser reports that. It renders `none` now — the state stays
+  unknown until the first poll, silently.
+- **DISCOVERY SURVIVES A MISSING DEVICE INFO**: if GetNet answered late or failed while the zone
+  list was already in, discovery crashed instead of publishing. Also, a missing cache timestamp is
+  now reported once by the change comparison, not twice.
+- No `entity_id`, `unique_id` or option changes. Requires ialarm-mqtt 0.15.25.
+
 ## 1.5.4 - BRIDGE 0.15.24: PUSH EVENTS FIND THEIR ZONE, DISCOVERY STAYS RETAINED
 
 - **PUSH EVENTS ON SPARSE SETUPS**: the zone lookup for panel push notifications went through the
