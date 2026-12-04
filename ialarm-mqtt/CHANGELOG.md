@@ -8,6 +8,9 @@
   icon and treats them as motion sensors. `unique_id` is unchanged, existing entities keep
   their `entity_id` and are updated in place — no history gap.
 - No option changes. Requires ialarm-mqtt 0.15.23.
+- **BUILD FIX**: the Dockerfile cache-bust now uses `git ls-remote` instead of the
+  `api.github.com` REST endpoint, which rate-limits unauthenticated runner requests and
+  failed the image build with a 403. No effect on the shipped image content.
 
 ## 1.5.2 - BRIDGE 0.15.22: ZONES 100-128 BYPASSABLE, NO MORE CRASHES ON EMPTY EVENTS
 
