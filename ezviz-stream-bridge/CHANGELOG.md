@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.20
+
+- The EZVIZ token file is now created owner-only from the first byte, instead of being
+  chmod'ed a moment after it is written, and a failed write no longer leaves a partial file
+  behind.
+- A consumer that connects while the camera's shared session is already closing now waits for
+  the next session instead of joining the dying one.
+- The proxy serves a small JSON status at `/status` on its port (active consumers, open
+  sessions, uptime), and both commands accept `--version`.
+- An unknown `log_level` now logs a warning and falls back to `info` instead of doing so
+  silently.
+- The proxy log says once at start-up that the parameter-set cache starts cold, so a mid-GOP
+  join right after a restart may show no video until a session opens the stream.
+- Fixes: a spurious socket timeout in the disconnect watcher no longer reads as a client
+  hang-up, and the audio-pipe byte counter no longer rescans its queue on every drop.
+- The add-on pins the bridge commit that implements this release.
+
 ## 0.1.19
 
 - Concurrent stream consumers for the same camera now share one EZVIZ cloud session and FFmpeg
