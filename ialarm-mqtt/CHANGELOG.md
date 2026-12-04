@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.5.4 - BRIDGE 0.15.24: PUSH EVENTS FIND THEIR ZONE, DISCOVERY STAYS RETAINED
+
+- **PUSH EVENTS ON SPARSE SETUPS**: the zone lookup for panel push notifications went through the
+  array index, which only matches the zone number when every zone before it exists and is enabled.
+  A configured subset of zones (or a disabled one in the middle) got its events published without
+  the zone name and type. The lookup now goes through the zone id.
+- **DISCOVERY STAYS RETAINED WITH `retain: false`**: the global `mqtt.retain` setting was
+  overriding the retain flag the discovery configs are published with, so turning retain off for
+  the state topics also turned it off for the entity configs — Home Assistant then lost every
+  entity on the next broker restart. An explicit retain now wins over the global setting; state
+  topics follow `mqtt.retain` exactly as before.
+- **THE WILL MESSAGE IS RETAINED TOO**: the bridge's last will (the "offline" the broker
+  publishes when the add-on dies) was never retained, while the "online" was: an unclean death
+  left the retained "online" stuck on the broker and the panel looked up forever. The will now
+  carries the same retain setting as the message it replaces.
+- **DISCOVERY RESET DURING START-UP**: flipping the Discovery Reset switch before the bridge
+  had fetched the zone list from the panel crashed the add-on. The request is skipped with a
+  warning now and the next start-up discovery covers it.
+- **AN OPTIONS FILE WITHOUT `hadiscovery` NO LONGER CRASHES**: the bridge assumed the node was
+  present in the Home Assistant options file and died at start-up when it was not. It is optional
+  now; the defaults fill the gaps.
+- **THE IMAGE BUILDS WHAT THE CHANGELOG SAYS**: the Dockerfile pins the bridge version it expects
+  (`ARG BRIDGE_VERSION`) and fails the build on a mismatch, and a new guard workflow checks the
+  pin against the CHANGELOG's "Requires" line and against what the bridge's master actually
+  ships. A rebuild of an already-published tag after master moved on can no longer quietly ship
+  different code under the same version.
+- No `entity_id`, `unique_id` or option changes. Requires ialarm-mqtt 0.15.24.
+
 ## 1.5.3 - BRIDGE 0.15.23: PIR ZONES SHOW AS MOTION SENSORS
 
 - **MOTION DEVICE CLASS FOR PIR ZONES**: the per-zone alarm binary sensor was always
