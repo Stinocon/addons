@@ -1,0 +1,37 @@
+name: "Prune ezviz-stream-bridge image tags"
+
+# One-off maintenance: deletes superseded image tags from Docker Hub using the same
+# credentials the publish workflow already holds. Run manually, then remove.
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: "Space-separated tags to delete from both architecture repos"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  prune:
+    name: Delete tags on Docker Hub
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the given tags
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -eu
+          token=$(curl -sf -X POST https://hub.docker.com/v2/users/login/ \
+            -H 'Content-Type: application/json' \
+            -d "{\"username\":\"${DOCKERHUB_USERNAME}\",\"password\":\"${DOCKERHUB_TOKEN}\"}" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+          for tag in ${{ inputs.tags }}; do
+            for repo in aarch64-addon-ezviz-stream-bridge amd64-addon-ezviz-stream-bridge; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE \
+                -H "Authorization: JWT ${token}" \
+                "https://hub.docker.com/v2/repositories/stfncntr/${repo}/tags/${tag}")
+              echo "${repo}:${tag} -> HTTP ${code}"
+            done
+          done
