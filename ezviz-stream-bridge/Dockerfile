@@ -19,7 +19,9 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # manylinux (glibc) wheels. On musl there are no binaries for either, and the build would
 # compile Rust and C from source on every architecture.
 
-ARG BUILD_ARCH=aarch64
+# No default on purpose: a missing build-arg must fail the check below, not
+# silently build as one architecture.
+ARG BUILD_ARCH
 # Pinned, not floating: since bridge 0.1.3 the session is driven through
 # `open_cloud_stream(socket_factory=...)` and `iter_packets(include_control=True)`, which is
 # what lets a session be cancelled while the camera is silent. The assertions further down
@@ -32,7 +34,7 @@ ARG PYEZVIZAPI_VERSION="1.0.5.0"
 # shipped whatever main held then. A commit is immutable; the version check further down
 # fails the build if this one does not carry the version config.yaml declares. Bump the two
 # together.
-ARG BRIDGE_REF="adb35e1ab127279524a346be4e4ab2ee4041e0d0"
+ARG BRIDGE_REF="0fd2e717d75babd63fa41a6bafa6f798409dc28a"
 
 ENV \
     LANG="C.UTF-8" \

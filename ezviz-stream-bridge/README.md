@@ -27,19 +27,17 @@ What you do get is your camera in Home Assistant and Frigate, without the EZVIZ 
 
 ## One setting to change in the EZVIZ app first
 
-The first one below is required; the second, which used to be, no longer is. Both fail in
-ways that do not name themselves.
+The one below is required. Neither of the two settings that used to be is any more, though both
+still fail in ways that do not name themselves.
 
-**1. Turn off two-step verification on the EZVIZ account.** An add-on cannot type a code in, so
-a login that asks for one cannot complete. This is not a limitation of this add-on: Home
-Assistant's own EZVIZ integration states the same requirement, and adds that Google, Facebook,
-TikTok and other OAuth-based accounts do not work either.
+**Two-step verification can stay on** for the account. A fresh login may ask for the code EZVIZ
+emails; the log says so, you put it in the `mfa_code` option, restart, and clear it once the login
+has succeeded. Between logins the add-on renews its session in place, so the code almost never
+comes up. (Home Assistant's own EZVIZ integration is stricter: it requires two-step verification
+off, and rejects Google, Facebook, TikTok and other OAuth-based accounts too.) More under
+**Two-factor authentication** below.
 
-If you would rather keep it on, there is one way round it: log in by hand once, and copy the
-resulting token file into the add-on's `/data` as the log explains. The add-on renews a working
-session on its own; it only needs a human for the first one.
-
-**2. Video encryption can stay on** for the camera. Since 0.2.0 the add-on decrypts it: turn on
+**Video encryption can stay on** for the camera. Since 0.2.0 the add-on decrypts it: turn on
 `decrypt_encrypted_video` and fill in the camera's `verification_code` — the code printed on the
 device label — which is the simplest key of all and skips the cloud entirely. Without a code
 the bridge asks the EZVIZ cloud for the camera's media key; that request may instead send a
@@ -107,7 +105,7 @@ audio_window: 2                   # seconds to read ahead for the camera's audio
                                   # FFmpeg; 0 serves video only
 ```
 
-Three more options are optional and hidden until you enable *Show unused optional configuration
+Six more options are optional and hidden until you enable *Show unused optional configuration
 options*. Leave them out and the defaults apply:
 
 ```yaml
@@ -151,7 +149,9 @@ seconds.
 
 A slow-waking battery camera that keeps ending with `reason='no video'` may need a longer
 `first_video_timeout` — but go2rtc gives up on a source after 30 s, so values above that only
-help consumers other than go2rtc.
+help consumers other than go2rtc. The field accepts up to 120 s; anything higher is refused by
+the options validation, and the cooldown and duration fields have their own caps (600 s and
+86400 s).
 
 Up to five cameras, on ports 8558-8562, one port each.
 
@@ -411,11 +411,13 @@ VTM session that opens and closes with it:
 
 ```
 2026-08-18T09:03:04.118+02:00 [INFO] [HTTP] conn=7 connected from=172.30.32.1:41682 ua=Lavf/62.3.100 active=1
-2026-08-18T09:03:04.119+02:00 [INFO] [VTM]  conn=7 session opening
+2026-08-18T09:03:04.119+02:00 [INFO] [HTTP] conn=7 subscribed to shared stream
+2026-08-18T09:03:04.121+02:00 [INFO] [VTM]  conn=7 shared session opening
 2026-08-18T09:03:04.530+02:00 [INFO] [VTM]  conn=7 session opened after=0.412s
 2026-08-18T09:03:10.298+02:00 [INFO] [VTM]  conn=7 first-video after=6.180s
 2026-08-18T09:03:10.812+02:00 [INFO] [HTTP] conn=7 first-byte after=6.694s
-2026-08-18T09:04:13.905+02:00 [INFO] [VTM]  conn=7 session closed
+2026-08-18T09:04:13.905+02:00 [INFO] [VTM]  conn=7 shared session closed reason='client gone' consumers=1
+2026-08-18T09:04:13.906+02:00 [INFO] [HTTP] conn=7 subscription closed
 2026-08-18T09:04:13.907+02:00 [INFO] [HTTP] conn=7 closed after=69.789s reason='client disconnected' bytes=41217536 video-packets=3187 active=0
 ```
 
@@ -437,11 +439,15 @@ not known.
 
 `reason` says how a session ended: `client disconnected` (the consumer went away — noticed within
 half a second, even when no video was flowing), `no video` (the camera never woke within the
-budget), `stream ended`, `camera timeout`, `session expired` or `error`. A `camera timeout` — the
-camera went offline mid-stream — also arms a 30 s cooldown before the next session may open, so a
-reconnect loop in the consumer cannot wake the camera straight back up; the log announces it with
-`next wake delayed …`, the wait ends early if the consumer leaves, and the `timeout_cooldown`
-option tunes it (`0` disables it).
+budget), `stream ended`, `camera timeout`, `session expired`, `slow consumer` (a reader that fell
+too far behind was disconnected so the others keep flowing), `maximum stream duration reached`
+(only with `max_stream_duration` set) or `error`. Both a `camera timeout` — the camera went
+offline mid-stream — and a `no video` — it never woke — arm the cooldown before the next session
+may open, so a reconnect loop in the consumer cannot knock the camera straight back up: the
+pause starts at `timeout_cooldown` seconds and doubles with every further failed wake-up, up to
+five minutes; the log announces it with `next wake-up held back for …`, the wait ends early if
+the consumer leaves, and the first frame that does arrive resets the count. `timeout_cooldown`
+tunes the starting pause (`0` disables the cooldown altogether).
 
 `session expired` means the EZVIZ cloud stopped accepting the add-on's session while the
 stream was running. The camera's proxy then restarts on its own: the bridge renews the session
