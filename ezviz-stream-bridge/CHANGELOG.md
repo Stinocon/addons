@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3
+
+- When the media key does not decrypt the stream, the warning now also says what the
+  decrypted bytes looked like to the trial itself — which check failed and the bytes
+  around the camera's parameter sets. A wrong key and a stream the bridge reads
+  differently than the camera writes it are no longer the same line in the log.
+
+
 ## 0.2.2
 
 - The "media key is not this camera's" warning now says what actually fixes it: the
