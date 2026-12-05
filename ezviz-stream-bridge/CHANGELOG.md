@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.8
+
+- Fixed two decryption faults that hit an encrypted stream now and then: a packet boundary
+  landing inside a NAL's opening left that NAL encrypted (a corrupted frame every few
+  minutes), and a body whose last block ends in a zero stayed encrypted at the end of a
+  buffer, which occasionally read as a wrong verification code.
+- Stopped spending logins where they cannot help: a wrong password or a locked account now
+  stops the add-on with a clear message instead of retrying, and the camera-listing hint no
+  longer logs in for configuration errors that have nothing to do with the cameras.
+- Privacy: the cameras' media keys are kept out of Home Assistant backups, like the session
+  token already was; a mistyped `mfa_code`, the account's email address and a consumer's
+  own `Authorization`/`Cookie` headers no longer appear in the log.
+- Reliability and speed at start-up: cloud sessions are closed after use, a token verified
+  moments ago is not verified again for the next camera, and a port left empty in the UI
+  falls back to its default instead of failing.
+- The README's two-factor and cooldown sections now match what the add-on actually does.
+
 ## 0.2.7
 
 - New optional `mfa_code` field, for accounts protected by two-step verification. When the EZVIZ

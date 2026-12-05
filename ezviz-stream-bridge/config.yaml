@@ -1,6 +1,6 @@
 name: "EZVIZ Stream Bridge"
 url: https://github.com/Stinocon/addons/tree/master/ezviz-stream-bridge
-version: "0.2.7"
+version: "0.2.8"
 slug: ezviz_stream_bridge
 description: "Serves EZVIZ camera video and audio as MPEG-TS over HTTP, so go2rtc and Frigate can use cameras that expose no RTSP."
 
@@ -40,6 +40,10 @@ ports_description:
 # because it is a bearer credential for the whole account, not configuration worth restoring.
 backup_exclude:
   - ezviz_token.json
+  # The media keys are the cameras' verification codes -- the same class of secret as
+  # the token, written under /data by the bridge, and a backup is a file that leaves
+  # the machine. The guard beside them is timestamps only, and rides along.
+  - ezviz_media_keys.json
 
 options:
   username: ""
