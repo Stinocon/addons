@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1
+
+- New `verification_code` field per camera, for Video Encryption. The code printed on the
+  camera — or the one the EZVIZ app shows for it — is the decryption key itself, so the
+  cloud is never asked for a key and no verification email can trigger. Use this if the
+  cloud-fetched key does not decrypt the stream: the cloud's copy can be stale.
+- The add-on pins the bridge commit that implements this release.
+
+
 ## 0.2.0
 
 - **Cameras with Video Encryption on are now served decrypted.** Turn on the new
