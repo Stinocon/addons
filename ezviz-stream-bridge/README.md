@@ -25,9 +25,10 @@ that needs hardware with a native local interface.
 
 What you do get is your camera in Home Assistant and Frigate, without the EZVIZ app.
 
-## Two settings to change in the EZVIZ app first
+## One setting to change in the EZVIZ app first
 
-Neither is optional, and both fail in ways that do not name themselves.
+The first one below is required; the second, which used to be, no longer is. Both fail in
+ways that do not name themselves.
 
 **1. Turn off two-step verification on the EZVIZ account.** An add-on cannot type a code in, so
 a login that asks for one cannot complete. This is not a limitation of this add-on: Home
@@ -38,16 +39,16 @@ If you would rather keep it on, there is one way round it: log in by hand once, 
 resulting token file into the add-on's `/data` as the log explains. The add-on renews a working
 session on its own; it only needs a human for the first one.
 
-**2. Turn off video encryption for the camera** (*Settings → Image/Video Encryption* in the
-app). With it on, the video arrives encrypted, and decrypting it needs the camera's media key,
-which the cloud only hands to a **rights-elevated** session — asking for it returns
-`resultCode 20002` and sends a verification code to your email. That is the same wall as the
-first setting: nobody is there to read the mail. On HEVC cameras the add-on recognises a stream
-that is still encrypted and says so in its log (`the camera's HEVC parameter sets do not read
-… turn it off for this camera in the EZVIZ app`).
+**2. Video encryption can stay on** for the camera. Since 0.2.0 the add-on decrypts it: turn on
+`decrypt_encrypted_video` and fill in the camera's `verification_code` — the code printed on the
+device label — which is the simplest key of all and skips the cloud entirely. Without a code
+the bridge asks the EZVIZ cloud for the camera's media key; that request may instead send a
+verification code to your email, and `media_key_code` carries it on the next restart. All of this
+is under **Video Encryption** below.
 
-Unlike the official integration, this add-on does **not** need the camera's six-letter
-verification code at all. Do not put it in the password field.
+The camera's six-letter verification code is only needed — and only in its own
+`verification_code` field — when Video Encryption is on. It is not the account password:
+do not put it there.
 
 ## Battery cameras, and whether Frigate's detect and record can be used
 
@@ -98,6 +99,7 @@ region: apiieu.ezvizlife.com      # apiieu = Europe, apius = Americas, apiisgp =
 cameras:
   - serial: BB1234567             # the device serial — see "Finding the serial" below
     port: 8558
+    verification_code: ""         # only for a camera with Video Encryption on — see below
 log_level: info
 log_ffmpeg_stderr: false          # true = log FFmpeg's own stderr, and the leading packets, when a
                                   # stream produces no output
@@ -126,7 +128,14 @@ add-on serves it decrypted when `decrypt_encrypted_video` is on: the bridge fetc
 media key from the EZVIZ cloud, keeps it under `/data`, and decrypts the stream itself. The key
 survives restarts, so this costs the cloud one request per camera.
 
-The cloud may answer the key request by emailing the account owner a verification code. That
+The simplest key is the camera's own verification code: fill in the `verification_code` field
+next to the serial — the code printed on the device label, or whatever the EZVIZ app shows for
+the camera under its encryption settings. It is the key the camera actually encrypts with, and
+with it set the bridge never asks the cloud, so no verification email can trigger at all. If
+the cloud-fetched key does not decrypt the stream — the log says the key does not look like
+this camera's — set the code: the cloud's copy can be stale.
+
+The cloud may answer a key request by emailing the account owner a verification code. That
 email arrives within minutes; put the code in `media_key_code`, restart the add-on, and empty
 the option again once the key is stored. A codeless request that was refused is not repeated
 for a day — the log says when the next attempt will be.
