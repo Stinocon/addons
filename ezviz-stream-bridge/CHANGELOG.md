@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.7
+
+- New optional `mfa_code` field, for accounts protected by two-step verification. When the EZVIZ
+  account asks for a code at login, the app emails one to the account owner: put it in the field,
+  restart, and clear it once the login has succeeded. Accounts without two-step verification keep
+  working exactly as before, and the field stays empty.
+
 ## 0.2.6
 
 - Comments cleanup behind the key store. No behavior change.

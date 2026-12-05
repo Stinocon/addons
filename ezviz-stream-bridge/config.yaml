@@ -1,6 +1,6 @@
 name: "EZVIZ Stream Bridge"
 url: https://github.com/Stinocon/addons/tree/master/ezviz-stream-bridge
-version: "0.2.6"
+version: "0.2.7"
 slug: ezviz_stream_bridge
 description: "Serves EZVIZ camera video and audio as MPEG-TS over HTTP, so go2rtc and Frigate can use cameras that expose no RTSP."
 
@@ -84,5 +84,10 @@ schema:
   # The verification code EZVIZ emails when the cloud wants one before releasing a
   # camera's media key. Fill it in, restart, and leave it empty once the key is stored.
   media_key_code: password?
+  # The verification code EZVIZ emails when the account is protected by two-factor
+  # authentication and a fresh login is needed. Fill it in when the log says the login
+  # asked for one, restart, and clear it once the login has succeeded. Accounts without
+  # two-factor never need it.
+  mfa_code: password?
 
 image: stfncntr/{arch}-addon-ezviz-stream-bridge
