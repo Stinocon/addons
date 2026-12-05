@@ -114,7 +114,22 @@ first_video_timeout: 25           # seconds a session waits for the camera's fir
 timeout_cooldown: 30              # seconds a new session is held back after the camera went
                                   # offline mid-stream; 0 disables the pause
 max_stream_duration: 3600         # optional hard cap on one shared upstream; 0 disables it
+decrypt_encrypted_video: true     # decrypt a camera with Video Encryption on (see below)
+media_key_code: ""                # the verification code from EZVIZ's email, when the cloud
+                                  # asks for one before releasing the camera's key
 ```
+
+### Video Encryption
+
+A camera with Video Encryption turned on in the EZVIZ app sends its video encrypted, and the
+add-on serves it decrypted when `decrypt_encrypted_video` is on: the bridge fetches the camera's
+media key from the EZVIZ cloud, keeps it under `/data`, and decrypts the stream itself. The key
+survives restarts, so this costs the cloud one request per camera.
+
+The cloud may answer the key request by emailing the account owner a verification code. That
+email arrives within minutes; put the code in `media_key_code`, restart the add-on, and empty
+the option again once the key is stored. A codeless request that was refused is not repeated
+for a day — the log says when the next attempt will be.
 
 Concurrent HTTP consumers for one camera share the same EZVIZ session and remux. A late consumer
 joins the rolling stream; a slow one is disconnected if its bounded buffer fills. The upstream

@@ -1,6 +1,6 @@
 name: "EZVIZ Stream Bridge"
 url: https://github.com/Stinocon/addons/tree/master/ezviz-stream-bridge
-version: "0.1.21"
+version: "0.2.0"
 slug: ezviz_stream_bridge
 description: "Serves EZVIZ camera video and audio as MPEG-TS over HTTP, so go2rtc and Frigate can use cameras that expose no RTSP."
 
@@ -74,5 +74,12 @@ schema:
   timeout_cooldown: float(0,600)?
   # Maximum lifetime of the shared upstream session. Disabled unless explicitly set.
   max_stream_duration: float(0,86400)?
+  # Serve a camera with Video Encryption on: the bridge fetches the camera's media key
+  # from the cloud and decrypts the stream. Off, an encrypted stream is refused with a
+  # message naming this option. Optional like the ones above: unset means off.
+  decrypt_encrypted_video: bool?
+  # The verification code EZVIZ emails when the cloud wants one before releasing a
+  # camera's media key. Fill it in, restart, and leave it empty once the key is stored.
+  media_key_code: password?
 
 image: stfncntr/{arch}-addon-ezviz-stream-bridge
