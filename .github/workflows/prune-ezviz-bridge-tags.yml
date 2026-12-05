@@ -1,42 +1,41 @@
 name: "Prune ezviz-stream-bridge image tags"
 
-# One-off maintenance: deletes superseded image tags from Docker Hub using the same
-# credentials the publish workflow already holds. Run manually, then remove.
+# One-off maintenance: moves the superseded image tags to the current, clean image
+# using the same registry credentials the publish workflow already holds. The old
+# manifests lose their tags and stop being served. Run manually, then remove.
 on:
   workflow_dispatch:
     inputs:
       tags:
-        description: "Space-separated tags to delete from both architecture repos"
+        description: "Space-separated tags to repoint at the source tag"
         required: true
+      source:
+        description: "The tag whose image the old tags will point at"
+        required: false
+        default: "0.2.6"
 
 permissions:
   contents: read
 
 jobs:
   prune:
-    name: Delete tags on Docker Hub
+    name: Repoint tags at the clean image
     runs-on: ubuntu-latest
     steps:
-      - name: Delete the given tags
+      - name: Point the given tags at the source image
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
           set -eu
-          token=$(curl -sf -X POST https://hub.docker.com/v2/users/login/ \
-            -H 'Content-Type: application/json' \
-            -d "{\"username\":\"${DOCKERHUB_USERNAME}\",\"password\":\"${DOCKERHUB_TOKEN}\"}" \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
-          echo "login as: ${DOCKERHUB_USERNAME}"
-          echo "hub user endpoint keys:"
-          curl -s -H "Authorization: JWT ${token}" https://hub.docker.com/v2/user/ \
-            | python3 -c 'import json,sys; d=json.load(sys.stdin); print(" ", sorted(d.keys())) if isinstance(d,dict) else print(" ", d)'
-          for tag in ${{ inputs.tags }}; do
-            for repo in aarch64-addon-ezviz-stream-bridge amd64-addon-ezviz-stream-bridge; do
-              body=$(curl -s -w '\n%{http_code}' -X DELETE \
-                -H "Authorization: JWT ${token}" \
-                "https://hub.docker.com/v2/repositories/stfncntr/${repo}/tags/${tag}")
-              code="${body##*$'\n'}"
-              echo "${repo}:${tag} -> HTTP ${code} :: ${body%$'\n'*}"
+          echo "${DOCKERHUB_TOKEN}" | docker login --username "${DOCKERHUB_USERNAME}" --password-stdin
+          for repo in aarch64-addon-ezviz-stream-bridge amd64-addon-ezviz-stream-bridge; do
+            for tag in ${{ inputs.tags }}; do
+              docker buildx imagetools create \
+                -t "stfncntr/${repo}:${tag}" \
+                "stfncntr/${repo}:${{ inputs.source }}" >/dev/null \
+                && echo "${repo}:${tag} -> now points at ${{ inputs.source }}" \
+                || echo "${repo}:${tag} -> FAILED"
             done
           done
+          docker logout
