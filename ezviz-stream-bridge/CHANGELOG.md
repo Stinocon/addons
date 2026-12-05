@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.4
+
+- Fixed a walk bug that could stop a correct verification code from decrypting the
+  stream: a packet without a length and the audio inside it could raise a phantom
+  video packet, whose bounds ended in the middle of the encrypted parameter sets.
+  The phantom is no longer raised, and a payload that cannot be a NAL's is left
+  untouched. The wrong-key warning now reports what the first trial actually saw.
+
+
 ## 0.2.3
 
 - When the media key does not decrypt the stream, the warning now also says what the
