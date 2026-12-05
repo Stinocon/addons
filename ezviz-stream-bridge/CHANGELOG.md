@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0
+
+- **Cameras with Video Encryption on are now served decrypted.** Turn on the new
+  `decrypt_encrypted_video` option and the bridge fetches the camera's media key from
+  the EZVIZ cloud and decrypts the stream itself. If the cloud asks for a verification
+  code before releasing the key, EZVIZ emails one to the account owner: put it in the
+  new `media_key_code` option and restart. A refused key is not asked for again for a
+  day, and a failed fetch never keeps the add-on from starting.
+- Battery: a wake-up that delivers nothing -- a camera that never woke, or fell offline
+  mid-stream -- now holds the next one back for a pause that doubles on each failure,
+  capped at five minutes. The first frame that does arrive resets it.
+- `/status` also reports how many sessions were opened and how the wake-ups are doing.
+- The add-on pins the bridge commit that implements this release.
+
+
 ## 0.1.21
 
 - Each `GET /status` on the stream's port is now logged like a stream connection, so probing
