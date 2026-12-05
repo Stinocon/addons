@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+- The "media key is not this camera's" warning now says what actually fixes it: the
+  camera's `verification_code`. Re-fetching the cloud's key returns the same stale copy,
+  so the old advice sent you in a circle.
+
+
 ## 0.2.1
 
 - New `verification_code` field per camera, for Video Encryption. The code printed on the
