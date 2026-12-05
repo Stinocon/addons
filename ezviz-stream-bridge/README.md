@@ -119,6 +119,8 @@ max_stream_duration: 3600         # optional hard cap on one shared upstream; 0 
 decrypt_encrypted_video: true     # decrypt a camera with Video Encryption on (see below)
 media_key_code: ""                # the verification code from EZVIZ's email, when the cloud
                                   # asks for one before releasing the camera's key
+mfa_code: ""                      # the verification code from EZVIZ's email, when the account
+                                  # uses two-factor and a fresh login is needed (see below)
 ```
 
 ### Video Encryption
@@ -153,6 +155,18 @@ help consumers other than go2rtc.
 
 Up to five cameras, on ports 8558-8562, one port each.
 
+### Two-factor authentication
+
+The add-on logs in to the EZVIZ cloud once and then keeps renewing the session, so a two-factor
+account works the same as any other: the token under `/data` is refreshed in place and the
+second factor never comes up. A code is only asked for when a fresh login is genuinely needed —
+the first start, or the day the cloud retires the stored session.
+
+When that happens the log says the account asked for a verification code, and EZVIZ emails one
+to the account owner. Put it in `mfa_code`, restart, and clear the option once the login has
+succeeded — the log reminds you, and an old code left behind would be tried by a later login.
+Accounts without two-factor never need the option, and leaving it empty changes nothing.
+
 ### Finding the serial
 
 The `serial` is the device serial, and it is **not** the six-letter verification code printed on
@@ -168,7 +182,7 @@ the camera — that is a different thing and will be rejected. Three ways to get
    ```
 
    Copy the serial into the configuration and start it again. (This works from a stored token
-   too, so it still helps on two-factor accounts once you have placed the token.)
+   too, so it still helps right after a two-factor login.)
 2. **In the EZVIZ app:** open the camera, *Settings → Device Information*; the serial is listed
    there, usually 9 characters.
 3. **On the device label:** the serial is printed near the QR code, on the body or in the
