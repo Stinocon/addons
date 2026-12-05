@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.5
+
+- Fixed the most stubborn case of "the code is right but the stream stays encrypted":
+  the keyframe arrives in a PES much larger than the bytes the bridge inspects before
+  choosing, so the last parameter set never found its end inside them and a correct
+  verification code was refused. The inspection now closes what it has read, and the
+  sets are recognized where they lie.
+
 ## 0.2.4
 
 - Fixed a walk bug that could stop a correct verification code from decrypting the
