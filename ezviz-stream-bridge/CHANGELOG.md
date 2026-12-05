@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.6
+
+- Comments cleanup behind the key store. No behavior change.
+
 ## 0.2.5
 
 - Fixed the most stubborn case of "the code is right but the stream stays encrypted":
