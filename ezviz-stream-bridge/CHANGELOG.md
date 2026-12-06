@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.9
+
+- New MQTT telemetry, off until `mqtt_host` is set. Point it at the Mosquitto add-on and every
+  configured camera appears in Home Assistant by itself, as one device: motion, battery, the
+  light/sound/infrared/sleep/privacy switches the camera actually has, the alarm sound mode,
+  the last alarm, the IPs, the firmware. The bridge publishes the discovery, so there is no
+  YAML to write -- and no reason to keep the official EZVIZ integration around for its
+  entities (its camera entity and PTZ buttons excepted).
+- Motion arrives over the EZVIZ push connection, in real time, and stays on for `motion_off_delay`
+  seconds after the last alarm (60 by default: the same window the official integration's sensor
+  uses, which door automations are already timed against). A status poll every
+  `telemetry_poll_interval` seconds keeps the rest current. The poll reads the cloud, not the
+  camera, so it never wakes a battery device.
+- Commands travel the same road back: Home Assistant publishes to the command topic, the bridge
+  calls the cloud API, then republishes what the camera actually reports. A command the camera
+  refused shows up as the state it already had, and the toggle snaps back to the truth.
+- The telemetry is its own supervised process, with the same restart policy as the video proxies:
+  if it dies, the streams keep flowing and it comes back on a capped backoff.
+- Stated up front, again: the alarms and the status come from the EZVIZ cloud, because these
+  cameras have nothing else to talk to (the investigation in the main repository is the measured
+  account). The broker is yours; the data source is not.
+
 ## 0.2.8
 
 - Fixed two decryption faults that hit an encrypted stream now and then: a packet boundary

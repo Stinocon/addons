@@ -1,6 +1,6 @@
 name: "EZVIZ Stream Bridge"
 url: https://github.com/Stinocon/addons/tree/master/ezviz-stream-bridge
-version: "0.2.8"
+version: "0.2.9"
 slug: ezviz_stream_bridge
 description: "Serves EZVIZ camera video and audio as MPEG-TS over HTTP, so go2rtc and Frigate can use cameras that expose no RTSP."
 
@@ -40,6 +40,9 @@ ports_description:
 # because it is a bearer credential for the whole account, not configuration worth restoring.
 backup_exclude:
   - ezviz_token.json
+  # The MQTT broker credentials the supervisor writes for the telemetry process:
+  # same class as the token, a credential in its own right.
+  - mqtt_credentials.json
   # The media keys are the cameras' verification codes -- the same class of secret as
   # the token, written under /data by the bridge, and a backup is a file that leaves
   # the machine. The guard beside them is timestamps only, and rides along.
@@ -55,6 +58,17 @@ options:
   log_level: info
   log_ffmpeg_stderr: false
   audio_window: 2
+  # MQTT telemetry: an empty host keeps it off. Point it at the Mosquitto add-on
+  # (core-mosquitto) to publish every camera's status and alarms to Home Assistant
+  # over MQTT discovery, so the official EZVIZ integration can be dropped (its
+  # camera entity and PTZ buttons are the only things it still offers then).
+  mqtt_host: ""
+  mqtt_port: 1883
+  mqtt_username: ""
+  mqtt_password: ""
+  mqtt_discovery_prefix: homeassistant
+  telemetry_poll_interval: 300
+  motion_off_delay: 60
 
 schema:
   username: str
@@ -93,5 +107,23 @@ schema:
   # asked for one, restart, and clear it once the login has succeeded. Accounts without
   # two-factor never need it.
   mfa_code: password?
+  # MQTT telemetry. An empty mqtt_host turns the whole feature off: the add-on
+  # then only serves video, exactly as before it existed. The broker is not this
+  # add-on's to run -- point it at the Mosquitto add-on or any broker the host
+  # can reach. Username and password are only sent when set.
+  mqtt_host: str?
+  mqtt_port: port?
+  mqtt_username: str?
+  mqtt_password: password?
+  # The MQTT topic prefix Home Assistant listens on for discovery messages.
+  mqtt_discovery_prefix: str?
+  # Seconds between two status polls of every camera. Pushes bring alarms in real
+  # time; the poll keeps battery, switches and IPs current. Minimum 60: the cloud
+  # is the only source, and it does not need hammering.
+  telemetry_poll_interval: float(60,86400)?
+  # Seconds after the last alarm that the motion entity stays on. 60 matches the
+  # official integration's window, which the door automation's timing is written
+  # against; change it only together with whatever consumes the motion entity.
+  motion_off_delay: float(1,3600)?
 
 image: stfncntr/{arch}-addon-ezviz-stream-bridge
