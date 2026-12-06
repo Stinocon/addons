@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.5.6 - BRIDGE 0.15.26: PANEL PROBE UTILITY AND PROTOCOL NOTES
+
+- **READ-ONLY PANEL PROBE (`bin/panel-probe.js`)**: a maintenance harness for
+  the panel commands the bridge never issues at runtime — `GetNet` as an
+  identity check, an event-log pull that stops at the requested window
+  instead of draining all 512 entries, and one-page views of `GetEvents`,
+  `GetSensor` and `GetZoneType`. Run it inside the add-on container and it
+  reads the connection details from `/data/options.json` on its own;
+  credentials are never logged, and it never sends a write command.
+- **PROTOCOL NOTES (`docs/panel-protocol-notes.md` in the bridge repo)**: what
+  the end-of-life firmware actually answers, recorded once so nobody has to
+  rediscover it — concurrent sessions are accepted, `ERR|02` means rejected
+  credentials, `GetLog` holds system events only (zones 0/47/70 are markers,
+  not physical zones), `GetEvents` is the report configuration, `GetSensor`
+  a static packed table with no last-seen data.
+- **NEW TEST SUITE**: the event-log digest math (window filtering, per-zone
+  stats, supervision-loss detection, sentinel rows, the adaptive pull) is
+  pinned by `panel-probe`, on top of the existing five suites.
+- No `entity_id`, `unique_id` or option changes. Requires ialarm-mqtt 0.15.26.
+
 ## 1.5.5 - BRIDGE 0.15.25: THE RESET SWITCHES STOP TRIPPING THE CONNECTION SENSOR
 
 - **NO MORE TEMPLATE ERRORS ON THE RESET SWITCHES**: flipping Cache Reset or Discovery Reset made
