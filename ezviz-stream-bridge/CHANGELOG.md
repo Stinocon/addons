@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.10
+
+- Fixed the telemetry restarting every minute. The EZVIZ push server closes the connection
+  about once a minute and the client reconnects on its own -- a rhythm the official
+  integration always ran on. The telemetry's health check mistook that rhythm for a dead
+  connection, restarted the process every minute, and every restart deregistered the push on
+  the way out. A drop now only restarts the telemetry when it has stayed down for two
+  minutes; a drop the reconnect fixes is logged once and ridden out.
+
 ## 0.2.9
 
 - New MQTT telemetry, off until `mqtt_host` is set. Point it at the Mosquitto add-on and every
