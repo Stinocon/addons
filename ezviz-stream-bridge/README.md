@@ -103,6 +103,15 @@ log_ffmpeg_stderr: false          # true = log FFmpeg's own stderr, and the lead
                                   # stream produces no output
 audio_window: 2                   # seconds to read ahead for the camera's audio before starting
                                   # FFmpeg; 0 serves video only
+mqtt_host: ""                     # empty = no telemetry. The Mosquitto add-on's hostname
+                                  # (core-mosquitto) turns the telemetry on -- see the MQTT
+                                  # section below
+mqtt_port: 1883
+mqtt_username: ""                 # only sent when set; a broker without logins stays empty
+mqtt_password: ""
+mqtt_discovery_prefix: homeassistant
+telemetry_poll_interval: 300      # seconds between two status polls of every camera
+motion_off_delay: 60              # seconds the motion entity stays on after the last alarm
 ```
 
 Six more options are optional and hidden until you enable *Show unused optional configuration
@@ -257,7 +266,7 @@ them below is a placeholder, and two of them come from components that name enti
 
 | entity | who creates it | notes |
 |---|---|---|
-| `binary_sensor.ezviz_doorbell_motion` | the **official EZVIZ integration** for Home Assistant | **Not** from Frigate, and not from this add-on. The name follows your EZVIZ device name — find yours under *Developer tools → States* and substitute it |
+| `binary_sensor.ezviz_doorbell_motion` | the **official EZVIZ integration**, or this add-on's MQTT telemetry (see the next section) | **Not** from Frigate. With the official integration the name follows your EZVIZ device name; with this add-on's telemetry it is `binary_sensor.<device>_motion`. Find yours under *Developer tools → States* and substitute it |
 | `binary_sensor.doorbell_person_occupancy` | Frigate (via the Frigate HA integration) | Named after the **Frigate camera**, here `doorbell` |
 | `image.doorbell_person` | Frigate (via the Frigate HA integration) | Same, the last person snapshot |
 | `person.user_1`, `notify.mobile_app_user_1` | your Home Assistant | Placeholders for your people and phones |
@@ -498,6 +507,43 @@ A session whose RTP stream carries a second payload type reports what each type 
 many packets, how many of them held media at all, and the size range of those payloads. With the
 diagnostic on, the first bytes of each type's first media packet are printed too — which is what
 tells a second media stream apart from more of the camera's own metadata.
+
+## MQTT telemetry: the camera's state, without the official integration
+
+Since 0.2.9 the bridge can also publish what a camera *is*, not just what it shows. Set
+`mqtt_host` (the Mosquitto add-on answers to `core-mosquitto`) and every configured camera
+appears in Home Assistant as one MQTT device, discovered by the bridge:
+
+- a `motion` binary sensor, driven by the EZVIZ push connection in real time, that stays on for
+  `motion_off_delay` seconds after the last alarm -- the same 60-second window the official
+  integration's sensor uses, so an automation written against one reads the same with the other;
+- the sensors a camera reports: battery, PIR status, the last alarm's type, name, time and
+  picture URL, the local and WAN address, the supported channels, the firmware;
+- the binary states: whether the camera is on the alarm schedules, whether its stream is
+  encrypted, whether a firmware update is available;
+- the switches the camera actually has (light, sound, infrared, sleep, privacy -- a camera
+  reporting only two of them discovers only two), plus the alarm sound mode as a select;
+- two availability topics per entity: the bridge's last will, and a per-camera one that goes
+  offline when the cloud stops answering for that camera alone.
+
+Toggling a switch or picking a sound mode publishes to the command topic, the bridge calls the
+same cloud API the EZVIZ app uses, and then republishes what the camera reports back. A command
+the camera refused does not look successful: the toggle snaps back to the truth.
+
+Three things worth saying plainly. First, the entities exist to *replace* the official
+integration, whose entities cover the same ground -- except its camera entity and its PTZ
+buttons, which this bridge has no answer for: the video is Frigate's business here, and a
+PTZ owner who removes the integration loses the buttons. Second, none of this is local: the
+push, the status and the commands travel through the EZVIZ cloud, because these cameras have
+nothing else to talk to -- the measured account of that is in the [main repository's
+investigation](https://github.com/Stinocon/ezviz-stream-bridge/blob/main/docs/investigation.md).
+The broker, the discovery and the automations are yours; the data source is not. Third, anyone
+who can publish to the broker can command these entities, privacy mode included: an open
+broker hands the LAN the ability to blind the camera. Give the broker credentials and ACLs
+before turning the telemetry on.
+
+The poll reads cloud-side data and never wakes a battery camera, and the push connection is
+account-wide, so one telemetry process serves every camera.
 
 ## Credits
 
