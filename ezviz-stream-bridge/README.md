@@ -514,9 +514,11 @@ Since 0.2.9 the bridge can also publish what a camera *is*, not just what it sho
 `mqtt_host` (the Mosquitto add-on answers to `core-mosquitto`) and every configured camera
 appears in Home Assistant as one MQTT device, discovered by the bridge:
 
-- a `motion` binary sensor, driven by the EZVIZ push connection in real time, that stays on for
-  `motion_off_delay` seconds after the last alarm -- the same 60-second window the official
-  integration's sensor uses, so an automation written against one reads the same with the other;
+- a `motion` binary sensor, "an alarm within the last 60 s" -- the same window and the same
+  signal the official integration's sensor uses, so an automation written against one reads
+  the same with the other. It is armed by the push connection when that channel delivers and
+  by the status poll otherwise (on accounts where the push never delivers, the poll is the
+  source that does), and it stays on for `motion_off_delay` seconds after the last alarm;
 - the sensors a camera reports: battery, PIR status, the last alarm's type, name, time and
   picture URL, the local and WAN address, the supported channels, the firmware;
 - the binary states: whether the camera is on the alarm schedules, whether its stream is
@@ -546,10 +548,12 @@ The poll reads cloud-side data and never wakes a battery camera, and the push co
 account-wide, so one telemetry process serves every camera.
 
 The push connection is re-registered about once a minute. The server cuts it every keepalive
-and serves alarms only to a freshly registered session -- riding out a cut on the client's
-plain reconnect would restore the connection and silently stop the motion. One
-stop-and-register per cut is the normal rhythm, logged once per cut; a connection that stays
-down for two minutes of failed re-registrations restarts the process.
+and this account's alarms have yet to arrive over it even once (the measured comparison is
+Finding 13 in the main repository's investigation) -- which is why the poll is also a motion
+source: the status carries `Motion_Trigger`, true for the sixty seconds after an alarm, and a
+poll interval at or under sixty seconds catches every alarm. Thirty gives the motion the
+latency the official integration's sensor always had. A connection that stays down for two
+minutes of failed re-registrations still restarts the process.
 
 ## Credits
 

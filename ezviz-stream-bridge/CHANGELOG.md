@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.12
+
+- Motion that actually arrives. The push channel has not delivered a single alarm on this
+  account (0.2.11 kept re-registering it every cut -- the rhythm is healthy, the deliveries
+  are not), so the motion entity was silently dead. The status poll now carries the motion
+  too: the status already contains `Motion_Trigger`, the same sixty-second-fresh signal the
+  official integration's sensor ran on for years. The window opens anchored to the alarm's
+  own time (`Seconds_Last_Trigger`), expires on the same clock the push path uses, and a
+  push still arms it first whenever the channel does deliver. The default
+  `telemetry_poll_interval` drops from 300 to 60: the signal is only true for sixty seconds
+  after an alarm, so anything slower misses most alarms outright. 30 gives the latency the
+  official sensor had, for one more cloud call a minute.
+
 ## 0.2.11
 
 - Fixed motion that stopped arriving. The push server closes the connection about once a

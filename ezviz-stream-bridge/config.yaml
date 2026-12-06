@@ -1,6 +1,6 @@
 name: "EZVIZ Stream Bridge"
 url: https://github.com/Stinocon/addons/tree/master/ezviz-stream-bridge
-version: "0.2.11"
+version: "0.2.12"
 slug: ezviz_stream_bridge
 description: "Serves EZVIZ camera video and audio as MPEG-TS over HTTP, so go2rtc and Frigate can use cameras that expose no RTSP."
 
@@ -67,7 +67,7 @@ options:
   mqtt_username: ""
   mqtt_password: ""
   mqtt_discovery_prefix: homeassistant
-  telemetry_poll_interval: 300
+  telemetry_poll_interval: 60
   motion_off_delay: 60
 
 schema:
@@ -117,10 +117,12 @@ schema:
   mqtt_password: password?
   # The MQTT topic prefix Home Assistant listens on for discovery messages.
   mqtt_discovery_prefix: str?
-  # Seconds between two status polls of every camera. Pushes bring alarms in real
-  # time; the poll keeps battery, switches and IPs current. Minimum 60: the cloud
-  # is the only source, and it does not need hammering.
-  telemetry_poll_interval: float(60,86400)?
+  # Seconds between two status polls of every camera. The poll also carries the
+  # motion: Motion_Trigger in the status is only true for the sixty seconds after
+  # an alarm, so an interval past sixty misses most alarms outright. 60 catches
+  # them all with up to a minute of latency; 30 gives the latency the official
+  # integration's sensor had, for one more cloud call a minute.
+  telemetry_poll_interval: float(30,86400)?
   # Seconds after the last alarm that the motion entity stays on. 60 matches the
   # official integration's window, which the door automation's timing is written
   # against; change it only together with whatever consumes the motion entity.
