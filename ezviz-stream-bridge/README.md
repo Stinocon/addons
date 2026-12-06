@@ -110,7 +110,8 @@ mqtt_port: 1883
 mqtt_username: ""                 # only sent when set; a broker without logins stays empty
 mqtt_password: ""
 mqtt_discovery_prefix: homeassistant
-telemetry_poll_interval: 300      # seconds between two status polls of every camera
+telemetry_poll_interval: 60       # seconds between polls; at or under 60 the poll catches
+                                   # every alarm (Motion_Trigger is 60 s fresh)
 motion_off_delay: 60              # seconds the motion entity stays on after the last alarm
 ```
 

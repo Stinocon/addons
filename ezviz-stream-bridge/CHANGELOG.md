@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.13
+
+- Fixed a leak on the hot path: every consumer disconnect -- the normal go2rtc/Frigate
+  reconnect cycle -- left the stream handler spinning on an unfinished subscription, holding its
+  thread and socket forever. Unsubscribing now finishes the discarded subscription, so the
+  handler reads its end and exits. Also: the telemetry's first poll now ends the process with
+  the fresh-login exit code on a rejected session (it used to crash generically); an alarm
+  older than a shortened `motion_off_delay` is no longer armed as fresh by the poll; and the
+  MQTT credentials file is written owner-only and atomically, like the token and media keys
+  always were. Documentation corrected with it: Finding 13 now records that the push channel
+  has never delivered on this account in any state tried (the early "fresh registration
+  delivered" reading was the restart loop's startup poll), and the READMEs no longer describe
+  the push as the motion source.
+
 ## 0.2.12
 
 - Motion that actually arrives. The push channel has not delivered a single alarm on this
@@ -15,14 +29,13 @@
 
 ## 0.2.11
 
-- Fixed motion that stopped arriving. The push server closes the connection about once a
-  minute, and the 0.2.10 fix rode out every cut on the client's own reconnect -- which restores
-  the connection but not the delivery: after the first cut, no alarm ever moved again. Only a
-  freshly registered session is served alarms (the comparison that settled it is in the main
-  repository's investigation, Finding 13), so the telemetry now re-registers at every cut:
-  stop, register, connect, about once a minute. A drop that survives two minutes of failed
-  re-registrations still restarts the process, and a rejected session still ends it for a
-  fresh login.
+- Kept the push connection alive through the server's once-a-minute cuts. The 0.2.10 fix
+  rode out every cut on the client's own reconnect; the telemetry now re-registers at every
+  cut instead -- stop, register, connect, about once a minute -- keeping the session in the
+  state the server would serve (the channel has not delivered on this account in any state
+  tried; the measured account is in the main repository's investigation, Finding 13, which
+  0.2.12 corrected in full). A drop that survives two minutes of failed re-registrations
+  still restarts the process, and a rejected session still ends it for a fresh login.
 
 ## 0.2.10
 
