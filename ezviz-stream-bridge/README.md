@@ -545,6 +545,12 @@ before turning the telemetry on.
 The poll reads cloud-side data and never wakes a battery camera, and the push connection is
 account-wide, so one telemetry process serves every camera.
 
+The push connection is re-registered about once a minute. The server cuts it every keepalive
+and serves alarms only to a freshly registered session -- riding out a cut on the client's
+plain reconnect would restore the connection and silently stop the motion. One
+stop-and-register per cut is the normal rhythm, logged once per cut; a connection that stays
+down for two minutes of failed re-registrations restarts the process.
+
 ## Credits
 
 The whole EZVIZ protocol implementation is
