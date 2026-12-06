@@ -1,10 +1,21 @@
 # Changelog
 
+## 0.2.11
+
+- Fixed motion that stopped arriving. The push server closes the connection about once a
+  minute, and the 0.2.10 fix rode out every cut on the client's own reconnect -- which restores
+  the connection but not the delivery: after the first cut, no alarm ever moved again. Only a
+  freshly registered session is served alarms (the comparison that settled it is in the main
+  repository's investigation, Finding 13), so the telemetry now re-registers at every cut:
+  stop, register, connect, about once a minute. A drop that survives two minutes of failed
+  re-registrations still restarts the process, and a rejected session still ends it for a
+  fresh login.
+
 ## 0.2.10
 
 - Fixed the telemetry restarting every minute. The EZVIZ push server closes the connection
-  about once a minute and the client reconnects on its own -- a rhythm the official
-  integration always ran on. The telemetry's health check mistook that rhythm for a dead
+  about once a minute and the client reconnects on its own. The telemetry's health check
+  mistook that rhythm for a dead
   connection, restarted the process every minute, and every restart deregistered the push on
   the way out. A drop now only restarts the telemetry when it has stayed down for two
   minutes; a drop the reconnect fixes is logged once and ridden out.
