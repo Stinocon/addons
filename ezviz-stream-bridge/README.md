@@ -110,8 +110,8 @@ mqtt_port: 1883
 mqtt_username: ""                 # only sent when set; a broker without logins stays empty
 mqtt_password: ""
 mqtt_discovery_prefix: homeassistant
-telemetry_poll_interval: 60       # seconds between polls; at or under 60 the poll catches
-                                   # every alarm (Motion_Trigger is 60 s fresh)
+telemetry_poll_interval: 30       # seconds between polls; Motion_Trigger is 60 s fresh, so the
+                                   # poll has to sit clearly inside that window
 motion_off_delay: 60              # seconds the motion entity stays on after the last alarm
 ```
 
@@ -557,9 +557,10 @@ restarts the process only for failures a fresh one fixes -- a worker gone fatal,
 the cloud stopped accepting, a channel that never reaches connected again. This account's
 alarms have yet to arrive over it even once (the measured comparison is Finding 13 in the
 main repository's investigation) -- which is why the poll is also a motion source: the
-status carries `Motion_Trigger`, true for the sixty seconds after an alarm, and a poll
-interval at or under sixty seconds catches every alarm. Thirty gives the motion the
-latency the official integration's sensor always had. The first login after the upgrade
+status carries `Motion_Trigger`, true for the sixty seconds after an alarm, and a poll at
+exactly sixty misses every alarm its own latency pushes past that window. The default is
+thirty, which is also the latency the official integration's sensor always had. The first
+login after the upgrade
 migrates the account to the channel-99 push profile, best-effort: if the migration wants
 its own verification code, the add-on says so in the log and finishes it on the next login
 with the code in the mfa_code option -- video and the motion poll run meanwhile.

@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.3.2
+
+- The bridge no longer wedges on a wrong media key. The walk that proves an
+  encrypted RTP stream's key skipped its own advance when a parameter set did
+  not read, so the exact case the walk exists for -- a stale or wrong key --
+  spun one core at 100% until the add-on was restarted; the advance now comes
+  first and the refusal is final.
+- Camera-side endings now arm the wake-up cooldown. A stream the camera ends
+  itself -- a clean close at a packet boundary, a TCP reset -- was classified
+  as a cloud error and the consumer's reconnect loop knocked on the sleeping
+  camera again with no pause; both now count as camera timeouts, and so do the
+  permanent failures no retry can fix (an FFmpeg that will not launch, an
+  encrypted stream with no key configured), which previously re-woke the
+  camera on every attempt forever.
+- The motion poll defaults to 30 s, scheduled from each pass's own start.
+  `Motion_Trigger` is only true inside the alarm's sixty-second window, and a
+  poll at exactly sixty missed every alarm its own latency pushed past the
+  window. Existing installs keep their configured interval; only a fresh
+  options file starts at 30.
+- The alarm sound mode select offers only SOFT, INTENSE and SILENT -- the three
+  the cloud's own endpoint accepts. CUSTOM and PLAN were refused by the cloud
+  on every command.
+- Commands from Home Assistant coalesce and apply one per loop pass: a select
+  toggled twice asks the cloud once, and a burst can no longer stall the
+  motion expiry behind a queue of cloud round-trips.
+- One camera's failed status fetch no longer marks every camera offline, and
+  the "not on this account" warning fires once per serial instead of every
+  poll. A refused MQTT connection says why instead of retrying silently
+  forever, and a broker that rejects the credentials ends the process for the
+  supervisor's restart policy.
+- Credential stores are harder to lose: a token, media-key or guard file that
+  is not valid UTF-8 is recovered from instead of bricking the start-up loop;
+  token writes are fsynced before the atomic rename; the media-key guard is
+  restored to its pre-request state when a request dies on the network instead
+  of arming a day-long wait for an email that was never sent; a verification
+  code in the options that starts with a zero travels intact instead of being
+  refused as a different number.
+- The per-camera media keys, the guard and the MQTT credentials live beside the
+  token file -- wherever it was put, not only /data -- so the documented
+  non-add-on deployment works too; a login the account rejects stops the
+  add-on instead of spending one more login per camera on it; the MQTT
+  credentials file is removed when its options are cleared; FFmpeg's stdin is
+  closed exactly once (a recycled descriptor could be closed out from under an
+  unrelated connection); the decryptor's held partial block is bounded and its
+  end-of-stream flush returns bytes in stream order.
+
 ## 0.3.1
 
 - The push channel is now a sensor instead of a log line. One bridge-level
