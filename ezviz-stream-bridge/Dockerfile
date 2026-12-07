@@ -22,19 +22,21 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # No default on purpose: a missing build-arg must fail the check below, not
 # silently build as one architecture.
 ARG BUILD_ARCH
-# Pinned, not floating: since bridge 0.1.3 the session is driven through
-# `open_cloud_stream(socket_factory=...)` and `iter_packets(include_control=True)`, which is
-# what lets a session be cancelled while the camera is silent. The assertions further down
-# check both are still there, because losing either would not fail at build time -- it would
-# fail as a cloud session nobody can close, on a battery.
-ARG PYEZVIZAPI_VERSION="1.0.5.0"
+# Pinned, not floating: 2.9.1 is the first 2.x line the bridge runs on. The 2.x line
+# renamed the stream modules (pyezvizapi.streaming.*) and replaced the legacy push
+# registration with the channel-99 worker, which the telemetry drives -- so an older
+# release or an untested newer major is out. The assertions further down check the
+# session driver is still importable under its new path and that the two signatures
+# the session depends on are still there, because losing either would not fail at
+# build time -- it would fail as a cloud session nobody can close, on a battery.
+ARG PYEZVIZAPI_VERSION="2.9.1"
 # The bridge, pinned to the commit this add-on version was released with -- not to a branch.
 # Before 0.1.18 this was `main`, cloned when the image was built, so the same add-on version
 # could carry different code depending on the day it was built, and rebuilding an old version
 # shipped whatever main held then. A commit is immutable; the version check further down
 # fails the build if this one does not carry the version config.yaml declares. Bump the two
 # together.
-ARG BRIDGE_REF="411eeb0215b408f8ff3cd063d5d53ef0c2eb821c"
+ARG BRIDGE_REF="a4e41f118788e0c5bb54b55edb7e130e2ca410fd"
 
 ENV \
     LANG="C.UTF-8" \
@@ -109,12 +111,12 @@ RUN \
     && python3 -m ezviz_stream_bridge.telemetry --help > /dev/null \
     && python3 -m ezviz_stream_bridge.telemetry --help | grep -q -- --mqtt-credentials-file \
     && ffmpeg -hide_banner -version > /dev/null \
-    && python3 -c "from pyezvizapi.cloud_stream import open_cloud_stream" \
-    && python3 -c "from pyezvizapi.stream import VtmChannel, rtp_payload" \
+    && python3 -c "from pyezvizapi.streaming.cloud.bootstrap import open_cloud_stream" \
+    && python3 -c "from pyezvizapi.streaming.cloud.protocol import VtmChannel, rtp_payload" \
     && python3 -c "\
 import inspect; \
-from pyezvizapi.cloud_stream import open_cloud_stream; \
-from pyezvizapi.stream import VtmStreamClient; \
+from pyezvizapi.streaming.cloud.bootstrap import open_cloud_stream; \
+from pyezvizapi.streaming.cloud.protocol import VtmStreamClient; \
 assert 'socket_factory' in inspect.signature(open_cloud_stream).parameters; \
 assert 'include_control' in inspect.signature(VtmStreamClient.iter_packets).parameters" \
     && python3 -c "from pyezvizapi.client import EzvizClient" \

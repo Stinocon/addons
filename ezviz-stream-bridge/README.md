@@ -551,13 +551,18 @@ before turning the telemetry on.
 The poll reads cloud-side data and never wakes a battery camera, and the push connection is
 account-wide, so one telemetry process serves every camera.
 
-The push connection is re-registered about once a minute. The server cuts it every keepalive
-and this account's alarms have yet to arrive over it even once (the measured comparison is
-Finding 13 in the main repository's investigation) -- which is why the poll is also a motion
-source: the status carries `Motion_Trigger`, true for the sixty seconds after an alarm, and a
-poll interval at or under sixty seconds catches every alarm. Thirty gives the motion the
-latency the official integration's sensor always had. A connection that stays down for two
-minutes of failed re-registrations still restarts the process.
+Since 0.3.0 the push is the library's channel-99 worker, which owns the connection and
+reconnects by itself: the telemetry watches its diagnostics instead of re-registering, and
+restarts the process only for failures a fresh one fixes -- a worker gone fatal, a session
+the cloud stopped accepting, a channel that never reaches connected again. This account's
+alarms have yet to arrive over it even once (the measured comparison is Finding 13 in the
+main repository's investigation) -- which is why the poll is also a motion source: the
+status carries `Motion_Trigger`, true for the sixty seconds after an alarm, and a poll
+interval at or under sixty seconds catches every alarm. Thirty gives the motion the
+latency the official integration's sensor always had. The first login after the upgrade
+migrates the account to the channel-99 push profile, best-effort: if the migration wants
+its own verification code, the add-on says so in the log and finishes it on the next login
+with the code in the mfa_code option -- video and the motion poll run meanwhile.
 
 ## Credits
 
