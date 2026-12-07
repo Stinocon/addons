@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.15
+
+- The alarm picture is not exposed at all, on purpose. 0.2.14 replaced its sensor (whose
+  300-plus-character signed URL could never fit in a Home Assistant state, which capped it at
+  255 and logged two warnings per poll) with an image entity -- and live data settled what
+  the first design assumed away: the cloud serves every alarm picture Hik-encrypted
+  (`hikencodepicture`, opened only by the device's verification code) with an
+  `application/octet-stream` content type that no Home Assistant entity renders, so the image
+  sat empty and logged errors per alarm. The picture is not decryptable without a credential
+  only the device owner has, and neither a permanently broken sensor nor a permanently empty
+  image beats an absent entity; the alarm's type, name and time sensors remain. The startup
+  cleanup now clears both retired discovery configs from the broker: the sensor every version
+  up to 0.2.13 published and the image 0.2.14 did.
+
 ## 0.2.14
 
 - The last alarm picture works, and the error log gets its breath back. The cloud hands out the
