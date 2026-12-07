@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.14
+
+- The last alarm picture works, and the error log gets its breath back. The cloud hands out the
+  picture as a signed URL of 300+ characters; a sensor state stops at Home Assistant's
+  255-character limit, so the entity sat on "unknown" and every 30-second poll logged two
+  warnings about it (~5,700 lines a day). The picture is now discovered as an image entity --
+  the URL is a pointer the image fetches itself, never a state -- and since the URL is
+  re-signed on every read (always "changed", never meaningfully), it is published only when the
+  alarm it belongs to is new, not on every poll. The retired sensor's discovery config is
+  cleared from the broker at startup with an empty retained payload; without that, a retained
+  config nobody owns anymore would keep the broken sensor alive in Home Assistant.
+
 ## 0.2.13
 
 - Fixed a leak on the hot path: every consumer disconnect -- the normal go2rtc/Frigate

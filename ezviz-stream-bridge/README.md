@@ -520,8 +520,12 @@ appears in Home Assistant as one MQTT device, discovered by the bridge:
   the same with the other. It is armed by the push connection when that channel delivers and
   by the status poll otherwise (on accounts where the push never delivers, the poll is the
   source that does), and it stays on for `motion_off_delay` seconds after the last alarm;
-- the sensors a camera reports: battery, PIR status, the last alarm's type, name, time and
-  picture URL, the local and WAN address, the supported channels, the firmware;
+- the sensors a camera reports: battery, PIR status, the last alarm's type, name and time,
+  the local and WAN address, the supported channels, the firmware;
+- the last alarm's picture as an image entity: the cloud hands out a signed URL of 300+
+  characters, which does not fit in a sensor state (Home Assistant caps states at 255), so the
+  image entity fetches the URL itself. The URL is re-signed on every read, so the picture is
+  published only when the alarm it belongs to is new, not on every poll;
 - the binary states: whether the camera is on the alarm schedules, whether its stream is
   encrypted, whether a firmware update is available;
 - the switches the camera actually has (light, sound, infrared, sleep, privacy -- a camera
