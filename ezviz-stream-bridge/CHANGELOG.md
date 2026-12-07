@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.3.0
+
+- pyezvizapi 2.9.1, and with it the push that library actually maintains. The 1.0.5 push
+  registration was a legacy the 2.x line refuses outright ("Legacy push registration is no
+  longer supported"), so the telemetry now drives the channel-99 worker: it owns the
+  connection and reconnects by itself, and the loop watches its diagnostics instead of
+  re-registering -- restarting the process only for a worker gone fatal, a session the
+  cloud stopped accepting (which the worker would retry every 30 s, forever and silently),
+  or a channel that never reaches connected again. A token that has not migrated yet means
+  running without push, not dying over it: the poll carries the motion, the log says so,
+  and the next login migrates. The login migrates the account to the channel-99 profile
+  best-effort -- if the migration wants its own verification code or the account refuses
+  it, the plain token is stored (never the half-migrated one the failed migration leaves
+  in the client), video and the motion poll are unaffected, and the next login retries.
+  The motion poll stays the primary source either way (Finding 13: the push channel has
+  never delivered on this account).
+- The installation identity (`feature_code`) is now part of the stored token and rides
+  along to every client and login. pyezvizapi 2.x validates it at every client
+  construction, and its default is this host's MAC -- new every process here, new every
+  container recreation in the add-on -- so without this a channel-99 token would be
+  rejected after every container recreation, and EZVIZ would count a fresh terminal per
+  login.
+- Login failures are classified by the reason the 2.x API carries instead of the sentence
+  it prints: a locked account (code 1400) and a CAPTCHA challenge (1015) now stop the
+  add-on with a message naming what to fix, where 1.0.5's word matching read them as
+  retryable and hammered the login. The two reasons the 2.x table itself marks as
+  retryable -- a stale login key, a verification rate limit -- are retried on the
+  supervisor's capped backoff instead of stopping. A refused verification code is told
+  apart from a missing one by its reason, and gets the way out that fits it.
+- The video path is untouched: the stream modules were renamed upstream, the signatures
+  the session drives (`open_cloud_stream`, `VtmStreamClient.iter_packets`, the VTM
+  channels) are identical, and the session code did not change.
+
 ## 0.2.15
 
 - The alarm picture is not exposed at all, on purpose. 0.2.14 replaced its sensor (whose
