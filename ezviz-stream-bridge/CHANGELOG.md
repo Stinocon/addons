@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.1
+
+- The push channel is now a sensor instead of a log line. One bridge-level
+  diagnostic entity -- `sensor.ezviz_bridge_push`, its id declared in the
+  discovery payload so it is exactly that and not something HA composes --
+  publishes the push's health in one stable word per transition: `connected`,
+  `down` (the worker is negotiating or retrying, which a start-up and every cut
+  are), `off` (no push -- the token has not migrated to the channel-99 profile),
+  `failed` (the process is exiting because of the push: a fatal worker, a dead
+  session, or a channel that never connected past the grace window -- so a
+  restart loop reads as `failed`, not as an unchanged `down`). The migration's
+  sequence is `off` → `down` → `connected`: an automation triggers on
+  `to: "connected"`. The state is published on change and re-asserted after a
+  broker reconnect (a publish during a connection gap is lost without an
+  error), and the discovery rides every poll like the cameras' own, so a broker
+  restart or a wiped retained store heals on the next pass instead of leaving
+  the sensor silently absent.
+- Note on the entity id: it is declared (`default_entity_id`), and HA applies
+  that declaration only when it creates the entity. If an earlier build ever
+  created the composed `sensor.ezviz_stream_bridge_push_channel` on your
+  broker, delete that entity once and it comes back as
+  `sensor.ezviz_bridge_push`.
+
 ## 0.3.0
 
 - pyezvizapi 2.9.1, and with it the push that library actually maintains. The 1.0.5 push
