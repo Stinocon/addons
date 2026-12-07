@@ -521,11 +521,10 @@ appears in Home Assistant as one MQTT device, discovered by the bridge:
   by the status poll otherwise (on accounts where the push never delivers, the poll is the
   source that does), and it stays on for `motion_off_delay` seconds after the last alarm;
 - the sensors a camera reports: battery, PIR status, the last alarm's type, name and time,
-  the local and WAN address, the supported channels, the firmware;
-- the last alarm's picture as an image entity: the cloud hands out a signed URL of 300+
-  characters, which does not fit in a sensor state (Home Assistant caps states at 255), so the
-  image entity fetches the URL itself. The URL is re-signed on every read, so the picture is
-  published only when the alarm it belongs to is new, not on every poll;
+  the local and WAN address, the supported channels, the firmware. The last alarm's
+  *picture* is deliberately not exposed: the cloud serves it Hik-encrypted
+  (`hikencodepicture`, a key only the device's verification code opens) with a content type
+  no Home Assistant entity renders, so no entity can honestly show it;
 - the binary states: whether the camera is on the alarm schedules, whether its stream is
   encrypted, whether a firmware update is available;
 - the switches the camera actually has (light, sound, infrared, sleep, privacy -- a camera
