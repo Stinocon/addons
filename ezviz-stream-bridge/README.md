@@ -564,6 +564,16 @@ migrates the account to the channel-99 push profile, best-effort: if the migrati
 its own verification code, the add-on says so in the log and finishes it on the next login
 with the code in the mfa_code option -- video and the motion poll run meanwhile.
 
+Since 0.3.1 the push's health is a sensor instead of a log line: `sensor.ezviz_bridge_push`
+(the id is declared, not composed; one bridge-level diagnostic entity, on its own
+"EZVIZ Stream Bridge" device) publishes one stable word per transition -- `connected`, `down`
+(the worker is negotiating or retrying, which a start-up and every cut are), `off` (no push:
+the token has not migrated yet), `failed` (the process is exiting because of the push: a fatal
+worker, a dead session, or a channel that never connected again). The migration's sequence is
+`off` → `down` → `connected`, so trigger on `to: "connected"`; `failed` is what a restart loop
+reads like. The state is published on change and re-asserted after a broker reconnect, and the
+discovery rides every poll like the cameras' own, so a broker restart heals on the next pass.
+
 ## Credits
 
 The whole EZVIZ protocol implementation is
