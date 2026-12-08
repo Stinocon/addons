@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.4
+
+- The wrong-key verdict no longer hangs on the encrypted-channel flag. Some
+  encrypted cameras stream their content on the plain STREAM channel (a C6N,
+  measured), so the channel flag is False there and the 0.3.3 message stayed
+  silent for exactly the camera that motivated it. The parameter-set shapes
+  alone decide: a prefix whose units claim to be parameter sets and read
+  neither clear nor under the stored key means the key, whatever the channel;
+  a prefix of slices is still a join, served on the cached sets as before.
+
 ## 0.3.3
 
 - A doorbell kit's serial is accepted as the account returns it. A paired chime and
