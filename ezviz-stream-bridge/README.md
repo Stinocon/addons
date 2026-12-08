@@ -531,13 +531,20 @@ appears in Home Assistant as one MQTT device, discovered by the bridge:
 - the switches the camera actually has (light, sound, infrared, sleep, privacy -- a camera
   reporting only two of them discovers only two), plus the alarm sound mode as a select;
 - two availability topics per entity: the bridge's last will, and a per-camera one that goes
-  offline when the cloud stops answering for that camera alone.
+  offline when the cloud stops answering for that camera alone. A failed account-wide poll
+  publishes nothing -- one blip is not every camera going dark -- and three failed passes in
+  a row mark every camera offline until a pass succeeds again.
 
 One device per camera, its serial the only identifier. Versions up to 0.3.2 also carried a
 bridge-wide identifier on every camera, and Home Assistant merges devices on *any* matching
 identifier — so every configured camera folded into one device, named after whichever camera
 the registry processed first. Existing installs coming from those versions: delete that merged
 device once; the next poll (30 s by default) re-discovers each camera on a device of its own.
+
+Removing a camera from the options is visible in Home Assistant too: on the first start after
+the removal the bridge deletes the camera's discovery configs and marks it offline, so the
+device does not sit there, available, with frozen states forever. The serials that were
+published are remembered next to the session token (`ezviz_published_serials.json`).
 
 Toggling a switch or picking a sound mode publishes to the command topic, the bridge calls the
 same cloud API the EZVIZ app uses, and then republishes what the camera reports back. A command

@@ -1,5 +1,85 @@
 # Changelog
 
+## 0.3.5
+
+- The HTTP ports no longer park a thread per silent connection. A client
+  that connects and never sends its request line used to block a handler
+  thread and a socket forever -- invisible in the connection log, because
+  the lines the log consists of never ran -- and on a mapped port that is
+  an unauthenticated exhaustion vector the log cannot even see. Every
+  connection now has 30 seconds to say something.
+- Client headers are logged through an allowlist, and every client-supplied
+  value is flattened to one line. A folded User-Agent survives the stdlib's
+  parser with its CRLF embedded, so a client could inject fake log lines --
+  fake timestamps, severities, events -- into the one artifact users are
+  asked to paste; a credential in a custom header was printed verbatim at
+  debug. The few headers that say something about the consumer are shown
+  flattened; everything else is named and redacted.
+- SIGTERM now stops the proxy the way a rejected session always did. The
+  default disposition killed the process where it stood: no close lines, no
+  drain, and the supervisor's 10-second grace never engaged. The signal
+  ends serving cleanly, in-flight streams log how they closed, and late
+  subscribers are refused (503) instead of opening a session nothing will
+  ever end.
+- An encrypted RTP stream with no key configured says so, and stops
+  poisoning the parameter-set cache. Some encrypted cameras stream their
+  content over the plain STREAM channel, so the packet-level refusal never
+  fired; the session served ciphertext as `hevc` in silence and cached the
+  unreadable sets for every later join. The MPEG-PS path already named Video
+  Encryption in exactly this case; the RTP path now keeps the same promise.
+- A mid-GOP join carrying one HEVC filler-data NAL no longer reads as a
+  wrong media key. The claim check's H.264 reading accepted byte0 alone, and
+  0x48 -- a filler NAL (type 36) -- collides with a bare H.264 PPS, refusing
+  the join with a verdict that named the wrong problem. H.264 claims only
+  an SPS-shaped unit now; the codec detection itself refuses a bare PPS for
+  exactly this collision.
+- The encrypted-prefix payload-type fallback can no longer name the audio.
+  An AU header section reads as a whole unit under any codec, so when every
+  parameter set was fragmented across bodies the audio's payload type won
+  the fallback -- and a later join built on it skipped every video packet.
+  Audio bodies are excluded from the fallback's evidence, and the exclusion
+  is checked against the RTP payload rather than the whole VTM packet.
+- Cached parameter sets must be complete, on both the clear and the
+  encrypted path. A prefix that cuts a PPS mid-fragment used to cache a
+  prelude without it, and every join read `PPS id out of range` until the
+  camera's next keyframe -- the noise the MPEG-PS path's completeness check
+  exists to prevent.
+- A payload classified as MPEG-TS is demuxed as one. The classifier pays
+  for the stronger evidence -- a 0x47 grid three sync bytes deep -- and the
+  plan threw it away, serving a transport stream to the MPEG-PS demuxer,
+  which cannot read it.
+- The video pipe's close can no longer race its drain into a recycled file
+  descriptor. `_VideoPipe` was the one writer without `_AudioPipe`'s
+  lock-and-flag discipline, and the teardown of a wedged pump released the
+  descriptor while the pipe's own flag still said open.
+- A camera removed from the options no longer haunts Home Assistant. Its
+  discovery configs are retained on the broker and its availability is
+  retained online from the previous run; the first start after the removal
+  now retires everything the bridge ever discovered for that serial and
+  marks it offline. The published serials are remembered beside the session
+  token.
+- One failed account poll no longer flips every camera offline at once.
+  The old behaviour made any `to: unavailable` automation flap on every
+  cloud hiccup; a blip now keeps every camera's last state, and only three
+  failed passes in a row mark them offline until a pass succeeds -- the
+  outage signal a push-less configuration would otherwise not have.
+- Motion ON is published by the loop's thread, one pass (a second) after
+  the push. The push thread publishing it directly raced the state publish
+  that had snapshotted motion a moment earlier, and a stale OFF could land
+  after a fresh ON.
+- A `media_key_code` the cloud already refused is not retried before the
+  day is out. A wrong or stale code left in the options re-asked the cloud
+  on every restart, and each refusal may cost the owner another email; the
+  guard now remembers every code it refused (hashed, up to three), so
+  alternating between two wrong ones buys nothing either.
+- `mqtt_discovery_prefix` is validated at load, and at the telemetry's
+  command line too: a prefix with a space or a wildcard produces discovery
+  topics Home Assistant's discovery never matches, which reads as "telemetry
+  broken" rather than "prefix typo'd".
+- A damaged MQTT credentials file exits with one line instead of a
+  traceback, and a cloud answer that is not a device page is treated as a
+  failed poll rather than a crash or a blanket offline.
+
 ## 0.3.4
 
 - The wrong-key verdict no longer hangs on the encrypted-channel flag. Some
