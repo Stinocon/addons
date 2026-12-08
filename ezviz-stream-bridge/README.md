@@ -194,7 +194,8 @@ the camera — that is a different thing and will be rejected. Three ways to get
    Copy the serial into the configuration and start it again. (This works from a stored token
    too, so it still helps right after a two-factor login.)
 2. **In the EZVIZ app:** open the camera, *Settings → Device Information*; the serial is listed
-   there, usually 9 characters.
+   there, usually 9 characters. A doorbell kit pairs its chime and camera under one hyphenated
+   serial (`BK2099082-BK2096757`): copy it as printed, hyphen included.
 3. **On the device label:** the serial is printed near the QR code, on the body or in the
    manual — distinct from the verification code beside it.
 
@@ -531,6 +532,12 @@ appears in Home Assistant as one MQTT device, discovered by the bridge:
   reporting only two of them discovers only two), plus the alarm sound mode as a select;
 - two availability topics per entity: the bridge's last will, and a per-camera one that goes
   offline when the cloud stops answering for that camera alone.
+
+One device per camera, its serial the only identifier. Versions up to 0.3.2 also carried a
+bridge-wide identifier on every camera, and Home Assistant merges devices on *any* matching
+identifier — so every configured camera folded into one device, named after whichever camera
+the registry processed first. Existing installs coming from those versions: delete that merged
+device once; the next poll (30 s by default) re-discovers each camera on a device of its own.
 
 Toggling a switch or picking a sound mode publishes to the command topic, the bridge calls the
 same cloud API the EZVIZ app uses, and then republishes what the camera reports back. A command

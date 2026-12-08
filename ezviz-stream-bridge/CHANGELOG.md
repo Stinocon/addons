@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.3.3
+
+- A doorbell kit's serial is accepted as the account returns it. A paired chime and
+  camera share one hyphenated serial (`BK2099082-BK2096757`), and the option
+  validation rejected the hyphen — the camera could not be configured at all,
+  while the add-on's own account listing printed that same serial as the one to
+  paste. The field now takes letters, digits and the hyphen, and still requires
+  a digit, which is what keeps the six-letter verification code out.
+- Every camera is its own MQTT device. The discovery payloads carried one
+  bridge-wide identifier alongside the serial, and Home Assistant merges devices
+  on any matching identifier — so every configured camera folded into a single
+  device, its name, model and entity list whichever camera the registry happened
+  to process first. The camera's serial is now the only identifier. Existing
+  installs: delete the merged device once; the next poll re-discovers each
+  camera on a device of its own.
+- An encrypted H.264 stream whose key does not work says so. An encrypted SPS
+  cannot name its codec (its profile byte is body, and encrypted), so when the
+  stored key failed to make it read the session fell through to the `mpeg`
+  demuxer in silence and the log read as "no parameter sets in the first
+  packets" — advice pointed at the wrong problem. The key's refusal is now final
+  and the log names the fix: the camera's verification_code, whose key skips
+  the stale cloud copy. A prefix of slices — a mid-GOP join opening on the sets
+  an earlier session cached — is served exactly as before.
+
 ## 0.3.2
 
 - The bridge no longer wedges on a wrong media key. The walk that proves an
