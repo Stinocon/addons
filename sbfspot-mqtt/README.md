@@ -193,6 +193,17 @@ connection that never establishes looks different from one that is refused.
 socket that died mid-session — is killed after 180 s and counts as a failed one, so it feeds the
 same three. They return to their values on the next successful poll.
 
+**The log shows `recv() returned an error: 103` and `send() returned an error: 107`, and the
+readings stopped.** The Bluetooth socket to the inverter died mid-session — most often the
+host's Bluetooth adapter resetting or powering down, which is not something this add-on can
+prevent from inside the container. What it does instead: since 0.2.3 the hung poll is killed
+after 180 s and the loop retries on its own, and the first killed poll is named for what it is
+("the Bluetooth socket to the inverter died mid-session") rather than wearing the
+asleep-or-out-of-range prose. The entities go `unavailable` after three failures and return on
+the next successful poll. If the drop happens often, look at the adapter on the host — a USB
+Bluetooth adapter that suspends between polls is the usual suspect, and that is fixed there,
+not here.
+
 **No entities at all, but the add-on is running.** Discovery is published after the first
 successful reading. Until the inverter has answered once, there is nothing to describe.
 
