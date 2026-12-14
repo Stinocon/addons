@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.3 - A HANG IS A FAILED POLL
+
+- **WHAT CHANGED**: `sbfspot-mqtt` moves to `v0.1.4`. A poll that does not come back — SBFspot
+  blocked on a Bluetooth socket that died mid-session — is killed after 180 s and counts as an
+  ordinary failed poll: the loop explains the first one, marks the entities `unavailable` after
+  three, and keeps trying every interval, instead of going silent until somebody restarts the
+  add-on.
+- **WHY**: a Bluetooth socket that fails mid-session (`recv() returned an error: 103`, then
+  `send() returned an error: 107`) once left the bridge silent for three and a half hours: SBFspot
+  never returned, and the loop's failure handling was still waiting for a poll that would never
+  end. A bridge that recovers on its own beats one that needs a restart nobody is watching for.
+- **UPDATING**: nothing to configure. The add-on restarts on the new program.
+
 ## 0.2.2 - RETIREMENT ON REQUEST
 
 - **WHAT CHANGED**: `sbfspot-mqtt` moves to `v0.1.3`. Deleting the configuration of a channel a
