@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.4 - THE HANG IS NAMED IN THE LOG
+
+- **WHAT CHANGED**: `sbfspot-mqtt` moves to `v0.1.5`. A poll killed by the 180 s bound is named
+  for what it is in the log — the Bluetooth socket to the inverter died mid-session — instead of
+  wearing the asleep-or-out-of-range prose a refused poll wears. The troubleshooting page also
+  carries the `recv() returned an error: 103` / `send() returned an error: 107` signature now,
+  with what the add-on does about it and where the drop itself has to be fixed.
+- **WHY**: a sleeping inverter and a dead socket are different diagnoses, and the log is where
+  the reader makes them. The signature arrived in a real log — three and a half hours of silence
+  after a mid-session socket death — with nothing on the page to say what it meant.
+- **UPDATING**: nothing to configure. The add-on restarts on the new program.
+
 ## 0.2.3 - A HANG IS A FAILED POLL
 
 - **WHAT CHANGED**: `sbfspot-mqtt` moves to `v0.1.4`. A poll that does not come back — SBFspot
