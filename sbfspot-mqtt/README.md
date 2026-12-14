@@ -189,7 +189,9 @@ the password is wrong. Set `log_level: debug` and SBFspot's own error appears in
 connection that never establishes looks different from one that is refused.
 
 **The entities are all unavailable.** Same causes: three consecutive failed polls publish
-`offline` on the availability topic. They return to their values on the next successful poll.
+`offline` on the availability topic. A poll that never ends — SBFspot blocked on a Bluetooth
+socket that died mid-session — is killed after 180 s and counts as a failed one, so it feeds the
+same three. They return to their values on the next successful poll.
 
 **No entities at all, but the add-on is running.** Discovery is published after the first
 successful reading. Until the inverter has answered once, there is nothing to describe.
