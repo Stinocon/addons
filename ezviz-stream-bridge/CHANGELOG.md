@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.6
+
+- FFmpeg's probe of an `mpeg`/`mpegts` input is stretched to 25 s and 64 MiB.
+  Its own defaults gave up after about five MiB of unread stream, and a session
+  that joins a stream mid-GOP holds its parameter sets until the camera's next
+  keyframe: a camera whose keyframe interval outlasts the defaults then died
+  as a remux failure (`dimensions not set`, nothing served) while the stream
+  itself was healthy. A join that catches its keyframe within the window is
+  served from it, still inside the thirty seconds go2rtc gives a source that
+  has produced nothing. A stream that opens with its parameter sets is
+  unaffected: the probe still ends as early as it did.
+
 ## 0.3.5
 
 - The HTTP ports no longer park a thread per silent connection. A client
