@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.7
+
+- A mid-GOP MPEG-PS join opens on the stream head the VTM handshake carried.
+  The StreamInfoRsp the cloud answers a session's start with has a `streamhead`
+  field -- the codec header the camera's stream opened with, out of band -- and
+  some cameras never repeat their parameter sets in-band at all: measured on a
+  CPD5 doorphone, twenty-five seconds of packets without one readable set, with
+  FFmpeg dying on `dimensions not set` while the stream itself was healthy. The
+  head is base64-decoded, validated to the same bar as every parameter set the
+  bridge hands a decoder (H.264 SPS/PPS, HEVC VPS/SPS/PPS), and a join that gets
+  no sets of its own opens on it. What the handshake carried is logged, because
+  the head is also the diagnostic ground when a stream still does not serve.
+- H.264 parameter sets now work everywhere the HEVC ones already did: the PS
+  prelude and its `ParameterSets` are codec-aware, and a join whose prefix shows
+  no pack header still gets one, from a default the parser accepts.
+
 ## 0.3.6
 
 - FFmpeg's probe of an `mpeg`/`mpegts` input is stretched to 25 s and 64 MiB.
