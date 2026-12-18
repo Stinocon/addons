@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.8
+
+- A stream head that is not Annex-B is read too: the units inside it are scanned for. The head
+  measured on the CPD5 doorphone is forty bytes that start with the IMKH magic, declare no
+  offsets, and carry the codec's parameter sets at a position nothing in the structure names
+  -- which is to say, the 0.3.7 reader found nothing in the head it was handed. A byte that
+  reads as an H.264 SPS header naming a real profile, followed by one that reads as a PPS, is
+  where the sets start: the SPS runs to the PPS, the PPS to the end of the head. A head that
+  still does not read is logged with its own bytes (up to 256 of them), because the head is the
+  diagnostic ground and twenty-four bytes of it were not enough to tell anyone anything.
+
 ## 0.3.7
 
 - A mid-GOP MPEG-PS join opens on the stream head the VTM handshake carried.
