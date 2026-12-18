@@ -1,6 +1,6 @@
 name: "EZVIZ Stream Bridge"
 url: https://github.com/Stinocon/addons/tree/master/ezviz-stream-bridge
-version: "0.3.8"
+version: "0.4.0"
 slug: ezviz_stream_bridge
 description: "Serves EZVIZ camera video and audio as MPEG-TS over HTTP, so go2rtc and Frigate can use cameras that expose no RTSP."
 
@@ -82,6 +82,12 @@ schema:
       # The camera's verification code, for a camera with Video Encryption on. When set it is
       # the decryption key itself and the cloud is never asked for one. Left empty normally.
       verification_code: password?
+      # Serve this camera from its own LAN stream first, when the camera is on the same
+      # network as the bridge: the camera's SDK stream opens with a keyframe, where a cloud
+      # join of a camera that never repeats its parameter sets in-band can wait for one
+      # indefinitely. The cloud stream remains the fallback, served when the LAN one cannot
+      # be established. Optional like the verification code: unset means the cloud stream.
+      prefer_lan: bool?
   log_level: list(trace|debug|info|notice|warning|error|fatal)
   log_ffmpeg_stderr: bool
   # Seconds the bridge reads ahead for the camera's audio before it starts FFmpeg, which is what
