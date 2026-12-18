@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2
+
+- Every refused LAN attempt says where it died. The refusal of the first serial
+  named only the last error by the time the fallback served, which hid the one
+  attempt that mattered -- a kit whose camera-half was accepted by the cloud and
+  then produced nothing on the wire. Each attempt now logs its own ending and
+  the transport's own account of what it tried, so the log answers "did the cloud
+  refuse, did the camera refuse, or did nothing answer" without another release.
+
 ## 0.4.1
 
 - A doorbell kit's LAN credentials are asked for by the kit's own device serials. The
