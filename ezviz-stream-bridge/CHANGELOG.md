@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+
+- `POST /reboot` on the stream's own port asks the cloud to restart the camera. The one
+  deliberate mutation on that port, logged like any other connection, for the camera whose
+  stream has gone dry and may need exactly that restart -- the bridge's own log is where
+  the effect belongs, a minute later, when the camera's first LAN attempt meets it fresh.
+
 ## 0.5.0
 
 - A camera's second LAN dialect is tried before the cloud fallback: the port-8000
