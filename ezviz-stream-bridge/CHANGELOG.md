@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2
+
+- A reboot can name one of the kit's own serials. The account names a doorbell kit as one
+  hyphenated pair, and a reboot the pair acknowledges without the device moving is the
+  known failure: `POST /reboot?serial=<half>` asks for the camera's or the chime's own
+  serial instead, refused for any serial this camera does not own.
+
 ## 0.5.1
 
 - `POST /reboot` on the stream's own port asks the cloud to restart the camera. The one

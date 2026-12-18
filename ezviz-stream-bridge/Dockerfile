@@ -36,7 +36,7 @@ ARG PYEZVIZAPI_VERSION="2.9.1"
 # shipped whatever main held then. A commit is immutable; the version check further down
 # fails the build if this one does not carry the version config.yaml declares. Bump the two
 # together.
-ARG BRIDGE_REF="714a38fd660b738816128a94873e99667d0dd2bb"
+ARG BRIDGE_REF="4db5486c5e0ead96639b7bb5d0b200114ade6318"
 
 ENV \
     LANG="C.UTF-8" \
