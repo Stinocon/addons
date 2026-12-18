@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.1
+
+- A doorbell kit's LAN credentials are asked for by the kit's own device serials. The
+  kit pairs camera and chime under one hyphenated serial, and the account names the
+  pair that way, but the CAS platform hands a device's stream credentials to the
+  device's own serial: the first LAN attempt under the kit's streaming serial was
+  refused by the cloud with nothing in the response naming why. A refusal before
+  anything was served now retries the kit's halves in order, each named in the log,
+  and only a camera whose every serial is refused falls back to the cloud stream.
+
 ## 0.4.0
 
 - A camera can be served from its own LAN stream. The cloud session joins a stream the
