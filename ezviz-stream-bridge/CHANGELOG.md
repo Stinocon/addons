@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0
+
+- A camera can be served from its own LAN stream. The cloud session joins a stream the
+  camera is already sending, and a camera that never repeats its parameter sets in-band
+  serves a mid-GOP join nothing at all -- the CPD5 doorphone that motivated this never
+  sent one readable set in twenty-five seconds of packets, and its handshake's stream
+  head turned out to be a forty-byte Hikvision structure with no sets in it either. The
+  camera's own SDK stream is the other way in: requested from the camera itself, it
+  starts with a keyframe, because there was nothing before it. Per camera, the new
+  `prefer_lan` option (off by default) serves that stream, opened on the camera's LAN
+  address with the transport pyezvizapi selects and remuxed like any other; the cloud
+  session remains the fallback, served the moment the LAN stream cannot be established,
+  with a line that says why. A camera with Video Encryption on keeps the cloud stream,
+  and a camera whose LAN stream speaks the ECDH transport is served by the fallback and
+  a line says so. The on-demand rule is unchanged: no consumer, no stream.
+
 ## 0.3.8
 
 - A stream head that is not Annex-B is read too: the units inside it are scanned for. The head
