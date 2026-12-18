@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0
+
+- A camera's second LAN dialect is tried before the cloud fallback: the port-8000
+  HCNetSDK preview. The CAS local-SDK stream is the app's first LAN choice, and a
+  camera that opens its transport and never speaks -- measured on a CPD5 doorphone,
+  which the cloud CAS accepts by its own device serial and which answers the local
+  TCP session with silence -- is now tried on the Hikvision command port, logged in
+  with the camera's stored verification code and running the app-observed live-view
+  plan, whose last step asks the camera for an I-frame. The attempt needs
+  `prefer_lan` and a stored key (present wherever `decrypt_encrypted_video` fetched
+  one), names itself in the log, and a camera that refuses it reaches the cloud
+  fallback exactly as before.
+
 ## 0.4.2
 
 - Every refused LAN attempt says where it died. The refusal of the first serial
