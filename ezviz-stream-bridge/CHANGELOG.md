@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.3
+
+- An RTP join with no parameter set in its first eight packets no longer hands the stream to
+  FFmpeg's `mpeg` demuxer, which cannot read RTP and left the HTTP response at zero bytes. The
+  session reads on for up to ten seconds for the sets the camera's next keyframe carries, and
+  opens on the parameter sets the VTM handshake carried when the cache is cold. A stream that
+  still yields no codec ends with an explicit error naming the packet count, so the consumer
+  can reconnect with a fresh session.
+
 ## 0.5.2
 
 - A reboot can name one of the kit's own serials. The account names a doorbell kit as one
