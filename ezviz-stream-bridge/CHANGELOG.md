@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.8
+
+- The startup log no longer calls a persisted (warm) parameter-set cache cold, and the
+  cached-prelude line names the codec it actually prepends instead of saying HEVC for an
+  H.264 camera. Log wording only.
+
 ## 0.5.7
 
 - The parameter-set cache file is shared by the one proxy process per camera: a write now
