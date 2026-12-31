@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.7
+
+- The parameter-set cache file is shared by the one proxy process per camera: a write now
+  merges that camera's entry into the file (read, lay this process's new entries over it,
+  replace atomically) instead of rewriting it from its own memory, so a camera's new sets
+  no longer erase or roll back another camera's entry.
+- An MPEG-PS join the session cannot wait for — an encrypted stream, or one whose stored
+  key was refused, whose sets read only through the decryptor mid-stream — keeps the 25 s
+  FFmpeg probe window that 0.5.6 shortened to 5 s for the other MPEG-PS joins.
+
 ## 0.5.6
 
 - An MPEG-PS stream's probe is back to 5 s: with the video's parameter sets in hand FFmpeg
