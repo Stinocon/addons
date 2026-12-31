@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.4
+
+- A camera whose stream carries no usable parameter sets no longer keeps the camera awake:
+  that session ending arms the same growing cooldown as a camera timeout (`no parameter
+  sets` in the close line) instead of being retried the instant the consumer reconnects. A
+  CPD5 doorbell ran 221 sessions in 7 h and served 2.
+- A mid-GOP MPEG-PS join now waits for the camera's next keyframe itself — up to 30 s, past
+  the 25.45 s at which FFmpeg's probe used to give up — and hands FFmpeg the buffered stream
+  once the sets are in it; a stream that never carries them ends with an explicit error
+  naming the packet count. H.264 parameter sets inside MPEG-PS are read and cached too, and
+  the cache is written to disk (beside the token) so a restart no longer loses the sets a
+  session had learned.
+- With `prefer_lan`, the whole LAN phase shares one 3.5 s budget instead of handing each
+  candidate the full `first_video_timeout`: three serial attempts plus the command port used
+  to put the cloud fallback 29–35 s after the consumer connected, past go2rtc's 30 s.
+- The command-port attempt logs its endpoint and which credential it logs in with: the
+  camera's `verification_code` from the options when one is set, the stored media key
+  otherwise. If a command-port login is refused, set `verification_code`.
+
 ## 0.5.3
 
 - An RTP join with no parameter set in its first eight packets no longer hands the stream to

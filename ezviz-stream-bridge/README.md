@@ -450,15 +450,17 @@ not known.
 
 `reason` says how a session ended: `client disconnected` (the consumer went away — noticed within
 half a second, even when no video was flowing), `no video` (the camera never woke within the
-budget), `stream ended`, `camera timeout`, `session expired`, `slow consumer` (a reader that fell
-too far behind was disconnected so the others keep flowing), `maximum stream duration reached`
-(only with `max_stream_duration` set) or `error`. Both a `camera timeout` — the camera went
-offline mid-stream — and a `no video` — it never woke — arm the cooldown before the next session
-may open, so a reconnect loop in the consumer cannot knock the camera straight back up: the
-pause starts at `timeout_cooldown` seconds and doubles with every further failed wake-up, up to
-five minutes; the log announces it with `next wake-up held back for …`, the wait ends early if
-the consumer leaves, and the first frame that does arrive resets the count. `timeout_cooldown`
-tunes the starting pause (`0` disables the cooldown altogether).
+budget), `stream ended`, `camera timeout`, `no parameter sets` (the stream carried no usable
+parameter sets — a mid-GOP join whose camera never sent them), `session expired`, `slow consumer`
+(a reader that fell too far behind was disconnected so the others keep flowing), `maximum stream
+duration reached` (only with `max_stream_duration` set) or `error`. Both a `camera timeout` —
+the camera went offline mid-stream — and a `no video` — it never woke — and a `no parameter
+sets` arm the cooldown before the next session may open, so a reconnect loop in the consumer
+cannot knock the camera straight back up: the pause starts at `timeout_cooldown` seconds and
+doubles with every further failed wake-up, up to five minutes; the log announces it with
+`next wake-up held back for …`, the wait ends early if the consumer leaves, and the first frame
+that does arrive resets the count. `timeout_cooldown` tunes the starting pause (`0` disables
+the cooldown altogether).
 
 `session expired` means the EZVIZ cloud stopped accepting the add-on's session while the
 stream was running. The camera's proxy then restarts on its own: the bridge renews the session
