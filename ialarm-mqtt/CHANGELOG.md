@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.7 - BRIDGE 0.15.27: ZONE-0 SYSTEM EVENTS ARE PUBLISHED (TAMPER)
+
+- **ZONE-0 PUSH EVENTS ARE NO LONGER DROPPED**: the panel pushes system events
+  with `zone: 0` (e.g. `{"cid":"Dismantled","content":"Tamper","zone":0}`). The
+  push guard `if (data && data.zone)` treated zone 0 (falsy) as an empty push:
+  the event was logged as `Received an empty push event` and never published on
+  the event topic. The guard now accepts a push with a zone **or** a cid, and a
+  zone-0 event is described by its content alone (no meaningless `(zone 0)`).
+  Downstream consumers now receive `cid: Dismantled`, `content: Tamper`,
+  `zone: 0`. No entity_id, unique_id or option changes.
+- **TEST**: new regression in `test/polling.test.js`: a zone-0 push is published
+  with its cid and a clean description. Requires ialarm-mqtt 0.15.27.
+
 ## 1.5.6 - BRIDGE 0.15.26: PANEL PROBE UTILITY AND PROTOCOL NOTES
 
 - **READ-ONLY PANEL PROBE (`bin/panel-probe.js`)**: a maintenance harness for
