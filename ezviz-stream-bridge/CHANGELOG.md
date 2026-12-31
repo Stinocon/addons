@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.6
+
+- An MPEG-PS stream's probe is back to 5 s: with the video's parameter sets in hand FFmpeg
+  still ran its whole 25 s analyzeduration (measured 21.6 s after a prelude that already
+  carried them, 28.2 s from the consumer's connect — 1.8 s inside go2rtc's 30 s). The
+  sets the session's own wait finds are now written at the head as a prelude too; MPEG-TS
+  keeps the 25 s window.
+
 ## 0.5.5
 
 - An MPEG-PS stream is now served video-only (`-an`): the audio track inside the container
