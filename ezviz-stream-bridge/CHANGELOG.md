@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.5
+
+- An MPEG-PS stream is now served video-only (`-an`): the audio track inside the container
+  is what FFmpeg could not resolve (a CPD5 doorbell's reads as mp2, `Header missing`), and
+  an audio stream without codec parameters kept the probe running to its 25.45 s limit
+  before the muxer failed the whole remux. RTP audio (a second input) is unchanged.
+
 ## 0.5.4
 
 - A camera whose stream carries no usable parameter sets no longer keeps the camera awake:
