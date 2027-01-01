@@ -1,6 +1,6 @@
 name: "EZVIZ Stream Bridge"
 url: https://github.com/Stinocon/addons/tree/master/ezviz-stream-bridge
-version: "0.5.9"
+version: "0.5.10"
 slug: ezviz_stream_bridge
 description: "Serves EZVIZ camera video and audio as MPEG-TS over HTTP, so go2rtc and Frigate can use cameras that expose no RTSP."
 
@@ -45,8 +45,13 @@ backup_exclude:
   - mqtt_credentials.json
   # The media keys are the cameras' verification codes -- the same class of secret as
   # the token, written under /data by the bridge, and a backup is a file that leaves
-  # the machine. The guard beside them is timestamps only, and rides along.
+  # the machine.
   - ezviz_media_keys.json
+  # The key-fetch guard beside them: refusal timestamps, serial fingerprints and the
+  # digests of refused elevation codes. The digests are HMAC-keyed, but the key file
+  # sits next to them, so both stay out of backups together.
+  - ezviz_cloud_key_attempts.json
+  - ezviz_cloud_key_attempts.digestkey
   # The shared secret POST /reboot requires, when the reboot_token option is set:
   # same class as the token, written under /data by the supervisor.
   - ezviz_reboot_token.json
@@ -55,6 +60,10 @@ options:
   username: ""
   password: ""
   region: apiieu.ezvizlife.com
+  # A region outside *.ezvizlife.com is refused at start-up unless this is on: a
+  # typo'd host fails at login as if the password were wrong. Leave it off unless
+  # you really run against a custom API host.
+  allow_custom_region: false
   cameras:
     - serial: ""
       port: 8558
@@ -89,7 +98,9 @@ schema:
   password: password
   # Regional API host. apiieu = Europe, apius = Americas, apiisgp = Singapore. Getting this
   # wrong looks exactly like a wrong password, so it is a visible field rather than a guess.
+  # A host outside *.ezvizlife.com is refused unless allow_custom_region is on.
   region: str
+  allow_custom_region: bool
   cameras:
     - serial: str
       port: int(8558,8562)?

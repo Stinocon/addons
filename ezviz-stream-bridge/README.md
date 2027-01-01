@@ -94,6 +94,9 @@ which case you do not need this add-on at all.
 username: your@email.example      # EZVIZ *account* email — the one you log in to the app with
 password: your-account-password   # the account password, NOT the camera verification code
 region: apiieu.ezvizlife.com      # apiieu = Europe, apius = Americas, apiisgp = Singapore
+allow_custom_region: false         # on only if region is a host outside *.ezvizlife.com;
+                                   # off, such a region is refused at start-up instead of
+                                   # failing at login as if the password were wrong
 cameras:
   - serial: BB1234567             # the device serial — see "Finding the serial" below
     port: 8558
@@ -566,7 +569,27 @@ investigation](https://github.com/Stinocon/ezviz-stream-bridge/blob/main/docs/in
 The broker, the discovery and the automations are yours; the data source is not. Third, anyone
 who can publish to the broker can command these entities, privacy mode included: an open
 broker hands the LAN the ability to blind the camera. Give the broker credentials and ACLs
-before turning the telemetry on.
+before turning the telemetry on. The command topics are `ezviz/<serial>/<entity>/set` and the
+bridge subscribes to them, so the ACL is what stands between the LAN and your cameras -- the
+bridge itself adds no authentication of its own (TEL-02). A Mosquitto ACL that separates the
+two roles looks like this:
+
+```
+# the bridge's login: it publishes states and discovery, and subscribes to commands
+user ezviz-bridge
+topic readwrite ezviz/#
+topic write homeassistant/#
+
+# Home Assistant's login: it reads states and publishes commands, nothing else
+user homeassistant
+topic read ezviz/#
+topic read homeassistant/#
+topic write ezviz/+/+/set
+```
+
+(The discovery prefix is `homeassistant` by default; adjust the two `homeassistant/#` lines if
+`mqtt_discovery_prefix` is set to something else. Home Assistant's own MQTT integration logs in
+with the credentials you give it -- use a dedicated user, not the bridge's.)
 
 The poll reads cloud-side data and never wakes a battery camera, and the push connection is
 account-wide, so one telemetry process serves every camera.

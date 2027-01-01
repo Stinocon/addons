@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.5.10
+
+- The H.264 PPS validator now reads the whole set -- se(v) tail, extension block and
+  scaling matrices, the way the specification spells them -- instead of a prefix.
+  Verified against 35 real encoder outputs (including high10, 4:4:4 and
+  custom-quant-matrix streams, all accepted); the rate at which a scrambled body
+  passes as a PPS drops from ~33% to ~1.6%. `level_idc` is read but no longer
+  checked: decoders ignore the byte and real encoders emit levels the annex never
+  assigned, so checking it refused legal streams.
+- The session-token file now has an interprocess lock: the supervisor and the
+  telemetry push worker both write it, and a renewal is stored only while the file
+  still holds the session it renews, so the two can no longer clobber each other's
+  newer session. Credential files read back with loose permissions draw a warning,
+  and the digests of refused elevation codes are HMAC-keyed with a per-install key
+  file (both the guard file and the key are now excluded from backups).
+- The proxy answers slowloris with a request-head watchdog and a 64-connection cap,
+  and a stream request that arrives during the wake cooldown gets `503` with
+  `Retry-After` instead of a `200` that delivers no byte for minutes.
+- New `allow_custom_region` option: a `region` outside `*.ezvizlife.com` is refused
+  at start-up unless it is on, instead of failing later at login as if the password
+  were wrong. CI workflow actions are pinned by commit SHA. Assorted locking fixes
+  in the stream hub, LAN session and supervisor (one shared token check per
+  reconcile pass), and the decryptor drops orphan NAL bytes rather than re-emitting
+  them out of order.
+
 ## 0.5.9
 
 - `POST /reboot` now requires the shared secret the new `reboot_token` option holds,
