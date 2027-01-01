@@ -1,6 +1,6 @@
 name: "EZVIZ Stream Bridge"
 url: https://github.com/Stinocon/addons/tree/master/ezviz-stream-bridge
-version: "0.5.8"
+version: "0.5.9"
 slug: ezviz_stream_bridge
 description: "Serves EZVIZ camera video and audio as MPEG-TS over HTTP, so go2rtc and Frigate can use cameras that expose no RTSP."
 
@@ -47,6 +47,9 @@ backup_exclude:
   # the token, written under /data by the bridge, and a backup is a file that leaves
   # the machine. The guard beside them is timestamps only, and rides along.
   - ezviz_media_keys.json
+  # The shared secret POST /reboot requires, when the reboot_token option is set:
+  # same class as the token, written under /data by the supervisor.
+  - ezviz_reboot_token.json
 
 options:
   username: ""
@@ -66,9 +69,20 @@ options:
   mqtt_port: 1883
   mqtt_username: ""
   mqtt_password: ""
+  # Wrap the broker connection in TLS (system CAs). Off by default: the documented
+  # deployment is the Mosquitto add-on on the same host. Turn it on for any broker
+  # reached over the network -- without it the credentials and every camera state
+  # travel in cleartext, and the bridge warns at start-up when it sees that combination.
+  mqtt_tls: false
   mqtt_discovery_prefix: homeassistant
   telemetry_poll_interval: 30
   motion_off_delay: 60
+  # The shared secret POST /reboot requires, sent by the caller as the X-Reboot-Token
+  # header. Empty (the default) means the endpoint refuses every request with 403:
+  # the stream on the port is unauthenticated by design, but a reboot is a
+  # state-changing action on a physical device, and a header-less POST is a CORS
+  # simple request any web page visited on the LAN could drive.
+  reboot_token: ""
 
 schema:
   username: str
@@ -121,6 +135,8 @@ schema:
   mqtt_port: port?
   mqtt_username: str?
   mqtt_password: password?
+  # TLS toward the broker; see the options comment. Optional: unset means off.
+  mqtt_tls: bool?
   # The MQTT topic prefix Home Assistant listens on for discovery messages.
   mqtt_discovery_prefix: str?
   # Seconds between two status polls of every camera. The poll also carries the
@@ -133,5 +149,8 @@ schema:
   # official integration's window, which the door automation's timing is written
   # against; change it only together with whatever consumes the motion entity.
   motion_off_delay: float(1,3600)?
+  # The shared secret POST /reboot requires in its X-Reboot-Token header. Optional:
+  # unset (or empty) means the endpoint answers 403 to every request.
+  reboot_token: password?
 
 image: stfncntr/{arch}-addon-ezviz-stream-bridge

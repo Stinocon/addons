@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.5.9
+
+- `POST /reboot` now requires the shared secret the new `reboot_token` option holds,
+  sent as the `X-Reboot-Token` header; unset, the endpoint answers 403 to every
+  request. The stream itself stays unauthenticated, but a reboot is a state-changing
+  action on a physical device and a header-less POST is a CORS simple request any web
+  page visited on the LAN could drive. The token travels to the proxy as an owner-only
+  file, never on the command line, and is excluded from backups.
+- New `mqtt_tls` option wraps the broker connection in TLS (system CAs); the bridge
+  warns at start-up when a non-loopback `mqtt_host` is combined with credentials and
+  no TLS. Off by default: the documented deployment is the Mosquitto add-on on the
+  same host.
+- The supervisor health-checks each running proxy (`GET /status` on the loopback every
+  60 s); three consecutive failures restart a proxy that is alive but wedged, instead
+  of leaving the camera dark while the log says "proxy up".
+- Hardening from a full audit: H.264 parameter sets are validated structurally in every
+  path that caches or serves them (the header-only check false-passed encrypted bodies
+  ~6% of the time and poisoned the persisted cache); RTP reassembly checks sequence,
+  timestamp and SSRC continuity; a refused set no longer escalates to "your key is
+  wrong" and a dead stream; encrypted H.264 program-stream cameras are recognised as
+  encrypted; credential fields stay out of log reprs; the parameter cache is written
+  owner-only and atomically with a format version, so caches written before the
+  hardening are discarded once; `Connection: close` is actually honored.
+
+
 ## 0.5.8
 
 - The startup log no longer calls a persisted (warm) parameter-set cache cold, and the

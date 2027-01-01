@@ -109,11 +109,15 @@ mqtt_host: ""                     # empty = no telemetry. The Mosquitto add-on's
 mqtt_port: 1883
 mqtt_username: ""                 # only sent when set; a broker without logins stays empty
 mqtt_password: ""
+mqtt_tls: false                     # TLS to the broker; on for any broker not on this host
 mqtt_discovery_prefix: homeassistant
 telemetry_poll_interval: 30       # seconds between polls; Motion_Trigger is 60 s fresh, so the
                                    # poll has to sit clearly inside that window
 motion_off_delay: 60              # seconds the motion entity stays on after the last alarm
+reboot_token: ""                   # shared secret POST /reboot requires (X-Reboot-Token
+                                   # header); empty = the endpoint answers 403 to everything
 ```
+
 
 Six more options are optional and hidden until you enable *Show unused optional configuration
 options*. Leave them out and the defaults apply:
