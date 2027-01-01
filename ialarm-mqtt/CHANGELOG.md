@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.5.8 - BRIDGE 0.15.28: SECURITY HARDENING, MQTT TLS OPTION, COMMAND VALIDATION
+
+Full-codebase audit of the bridge (report: `docs/audit-report.md` in the bridge
+repo). The headline changes:
+
+- **MQTT OVER TLS (NEW OPTION)**: `mqtt.tls: true` connects with `mqtts://`
+  instead of plaintext `mqtt://`, so the broker credentials are no longer sent
+  in the clear. `mqtt.rejectUnauthorized` defaults to `true`; set it to `false`
+  only for a broker with a self-signed certificate. Both are new add-on options,
+  defaulting to the previous behavior (`tls: false`). The panel link itself
+  remains plaintext TCP — a hardware/protocol limitation.
+- **LESS NETWORK DETAIL ON THE BROKER (NEW OPTION)**: the diagnostics payload
+  and the connection-status topic used to publish the panel/broker `host:port`
+  pairs and error stack traces. They are now published only with
+  `diagnostics.exposeNetworkInfo: true` (new option, default `false`).
+- **COMMAND VALIDATION**: zone and area numbers arriving on MQTT command topics
+  are validated numerically. Zone `0`, area `0` and out-of-range values are
+  rejected before reaching the panel — previously zone `"0"` (a truthy string)
+  passed the old check and was sent to the panel as zone index `-1`.
+- **NO MORE FAKE ALARM STATES**: the bridge's `debug` mode used to publish the
+  received arm/disarm command as the new alarm state without panel confirmation.
+  Removed entirely; debug now affects logging only.
+- **GRACEFUL SHUTDOWN**: SIGINT/SIGTERM (container stop) now publishes the
+  offline availability, closes the sockets and exits 0. Non-fatal MQTT broker
+  errors no longer kill the process; an unexpected broker loss still exits
+  with code 1 and relies on the restart policy (the Last Will covers
+  availability meanwhile).
+- **DEPENDENCY VULNERABILITIES FIXED**: `mqtt` 4.3.7 → 4.3.8 (pulls `ws`
+  7.5.16), `yaml` 1.10.2 → 1.10.3, `ialarm` 0.6.6 → 0.6.7. `npm audit` reports
+  0 vulnerabilities (was 4: 3 high, 1 moderate).
+- **⚠️ UNIQUE_ID MIGRATION — ACTION MAY BE NEEDED**: the hardcoded Italian
+  room-name mapping inside the discovery naming logic was removed (it encoded
+  one specific home's layout in a public repository). A zone whose **entire**
+  cleaned name matched that mapping (e.g. a zone named exactly `Bagno`) now
+  keeps its own name in the `unique_id`. Home Assistant treats those zones'
+  entities as **new** on the first discovery after this update: delete the
+  orphaned old entities and re-apply any manual renames. All other zones keep
+  their `unique_id` and are unaffected.
+- **Documentation**: README and the add-on README no longer claim the panel
+  allows only one connection (the probe in `docs/panel-protocol-notes.md`
+  observed multiple simultaneous sessions; the single-socket design is kept as
+  a conservative choice). Example IPs in templates are documentation-range
+  addresses now. Test suite grew from 101 to 112 checks, all passing.
+
+Requires ialarm-mqtt 0.15.28.
+
 ## 1.5.7 - BRIDGE 0.15.27: ZONE-0 SYSTEM EVENTS ARE PUBLISHED (TAMPER)
 
 - **ZONE-0 PUSH EVENTS ARE NO LONGER DROPPED**: the panel pushes system events

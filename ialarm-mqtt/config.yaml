@@ -1,6 +1,6 @@
 name: "iAlarm MQTT bridge"
 url: https://github.com/Stinocon/addons/tree/master/ialarm-mqtt
-version: "1.5.7"
+version: "1.5.8"
 slug: ialarm-mqtt
 description: "Enhanced iAlarm MQTT bridge with professional entity naming and HA integration"
 arch:
@@ -83,6 +83,10 @@ options:
     clientId: ialarm-mqtt
     cache: 5m
     retain: true
+    tls: false
+    rejectUnauthorized: true
+  diagnostics:
+    exposeNetworkInfo: false
   hadiscovery:
     alarm_qos: 2
     sensors_qos: 0
@@ -128,6 +132,10 @@ schema:
     clientId: str?
     cache: str
     retain: bool
+    tls: bool?
+    rejectUnauthorized: bool?
+  diagnostics:
+    exposeNetworkInfo: bool?
   hadiscovery:
     sensors_qos: list(0|1|2)
     alarm_qos: list(0|1|2)

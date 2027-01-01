@@ -27,11 +27,9 @@ This enhanced version includes **critical fixes and improvements** over the orig
 > of the codebase. They are tested as documented and work for the maintainer's setup, but use them
 > at your own risk.
 
-## ⚠️ Important Connection Limitation
+## ⚠️ Note on concurrent connections
 
-**IMPORTANT:** The iAlarm central unit allows only **one connection at a time**. You cannot run both the original and this enhanced version simultaneously.
-
-**However,** this enhanced version provides better configuration options and can replace the original addon:
+A read-only probe of the panel (documented in `docs/panel-protocol-notes.md` in the bridge repo) observed it accepting **multiple simultaneous client sessions** without disturbing an existing one, so running two bridges side by side may work on this firmware. That is an observation on one end-of-life firmware, not a guarantee: the bridge is designed around a single socket, and running the original and this enhanced version simultaneously remains untested. This enhanced version provides better configuration options and can replace the original addon:
 
 ```yaml
 branding:
@@ -163,6 +161,9 @@ The ones not covered elsewhere in this README:
 | `server.showUnnamedZones` | `true` | Whether zones with no name on the panel still get entities. Zones the panel marks as disabled are skipped either way. |
 | `server.delay` | `200` | Milliseconds the bridge waits before sending a command when the connection is busy. Raise it only if the panel drops requests. |
 | `events.icon` / `bypass.icon` | `mdi:message-alert` / `mdi:lock-open` | Icons for the "last event" sensor and the bypass switches. Any `mdi:` icon. |
+| `mqtt.tls` | `false` | Connect to the broker with `mqtts://` (TLS) instead of plaintext `mqtt://`, so the broker credentials are not sent in the clear. The panel link itself stays plaintext TCP (hardware limitation). |
+| `mqtt.rejectUnauthorized` | `true` | TLS certificate verification. Set to `false` only for a broker with a self-signed certificate you cannot install as a CA. |
+| `diagnostics.exposeNetworkInfo` | `false` | Also publish the panel/broker `host:port` pairs and error stack traces to the MQTT topics. Off by default, so internal network details stay off the broker. |
 
 ### Features list
 
