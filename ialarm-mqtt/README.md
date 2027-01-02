@@ -69,7 +69,7 @@ Configure your alarm system connection and MQTT broker:
 ```yaml
 name: "My Alarm System" # Optional custom name
 server:
-  host: 192.0.2.10     # Alarm panel IP address
+  host: 192.0.2.10       # Alarm panel IP address
   port: 18034            # Default TCP port
   username: admin        # Panel username
   password: password     # Panel password
@@ -93,7 +93,7 @@ server:
   polling_diagnostics: 60000  # How often the health payload is published (ms)
 
 mqtt:
-  host: 192.0.2.20     # MQTT broker IP
+  host: 192.0.2.20       # MQTT broker IP
   port: 1883             # MQTT broker port
   username: admin        # MQTT username
   password: password     # MQTT password
