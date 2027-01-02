@@ -9,7 +9,7 @@ ARG BUILD_FROM
 # and a stage that redeclares it without a default inherits the global one -- which is how the check
 # at the bottom of this file knows what was pinned.
 ARG SBFSPOT_REF="V3.9.12"
-ARG SBFSPOT_MQTT_REF="v0.1.5"
+ARG SBFSPOT_MQTT_REF="v0.2.0"
 
 FROM ${BUILD_FROM} AS build
 
@@ -65,6 +65,7 @@ ARG SBFSPOT_MQTT_REF
 # a mosquitto client, and without one it reports the failure and drops the reading.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        ca-certificates \
         libbluetooth3 \
         libboost-date-time1.83.0 \
         libboost-system1.83.0 \

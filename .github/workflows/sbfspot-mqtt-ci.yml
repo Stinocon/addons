@@ -54,18 +54,10 @@ jobs:
         run: |
           git clone --depth 1 --branch "${{ steps.meta.outputs.ref }}" \
             https://github.com/Stinocon/sbfspot-mqtt.git /tmp/sbfspot-mqtt
-          # The broker is the package's, reconfigured to accept anonymous connections: the gate
-          # starts its own only if there is none, and the packaged unit would already hold 1883
-          # while refusing them.
+          # The gate starts its own throwaway broker on a dedicated port: the tests publish
+          # retained messages under fixed topics, and the packaged unit is never touched.
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends jq mosquitto mosquitto-clients shellcheck
-          sudo mkdir -p /etc/mosquitto/conf.d
-          printf 'listener 1883 127.0.0.1\nallow_anonymous true\n' | sudo tee /etc/mosquitto/conf.d/zz-ci.conf > /dev/null
-          sudo systemctl restart mosquitto || sudo mosquitto -c /etc/mosquitto/mosquitto.conf -d
-          for _ in $(seq 1 20); do
-            if mosquitto_pub -h localhost -t smoke -m ok 2> /dev/null; then break; fi
-            sleep 1
-          done
           cd /tmp/sbfspot-mqtt
           ./check.sh
 
@@ -83,7 +75,7 @@ jobs:
           grep -q '^ARG SBFSPOT_MQTT_REF=' sbfspot-mqtt/Dockerfile \
             || { echo "::error::SBFSPOT_MQTT_REF is missing from the Dockerfile"; exit 1; }
 
-          for command in watch poll discover publish offline generate-config version; do
+          for command in watch poll discover offline generate-config version; do
             # The branch for a command is `name)` or `name|alias)`, so the terminator is what is
             # matched rather than the whole line.
             grep -qE "^ +${command}[)|]" "${app}" \
@@ -94,5 +86,21 @@ jobs:
           # moving.
           grep -q 'SynchTime=0' "${app}" \
             || { echo "::error::the generated configuration no longer disables the clock write"; exit 1; }
+          # The reading leaves SBFspot as a spot CSV, not through the publisher hook that ran
+          # inverter data through a shell; both halves of that contract are asserted here. The
+          # hook check matches the config-key form (NAME=), so a comment discussing the removed
+          # hook cannot fail the build.
+          grep -q 'CSV_Export=1' "${app}" \
+            || { echo "::error::the generated configuration no longer exports the spot CSV"; exit 1; }
+          if grep -q 'MQTT_Publisher=' "${app}"; then
+            echo "::error::the publisher hook is back: it substituted inverter data into a shell command line"
+            exit 1
+          fi
+          # The newest fields on both sides of the mqtt.json contract: a rename on either side
+          # must fail here, not on somebody's Raspberry Pi.
+          grep -q 'mqtt_tls' sbfspot-mqtt/rootfs/etc/services.d/sbfspot-mqtt/run \
+            || { echo "::error::the service no longer passes the TLS options through"; exit 1; }
+          grep -qF '.tls // false' "${app}" \
+            || { echo "::error::the program no longer reads the TLS options from mqtt.json"; exit 1; }
           echo "contract surface ok"
         shell: bash

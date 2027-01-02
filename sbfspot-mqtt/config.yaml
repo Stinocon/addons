@@ -1,6 +1,6 @@
 name: "SBFspot MQTT bridge"
 url: https://github.com/Stinocon/addons/tree/master/sbfspot-mqtt
-version: "0.2.4"
+version: "0.3.0"
 slug: sbfspot_mqtt
 description: "Reads an SMA Sunny Boy inverter over Bluetooth with SBFspot and publishes it to Home Assistant over MQTT."
 
@@ -46,6 +46,8 @@ options:
   mqtt_port: 1883
   mqtt_username: ""
   mqtt_password: ""
+  mqtt_tls: false
+  mqtt_tls_insecure: false
   log_level: info
 
 schema:
@@ -67,6 +69,12 @@ schema:
   mqtt_port: port?
   mqtt_username: str?
   mqtt_password: password?
+  # TLS for a broker that is not the Supervisor's local one. Off by default: the Mosquitto
+  # add-on is plain MQTT on the host network. On, the client verifies the broker against the
+  # system CAs; mqtt_tls_insecure skips that verification for a self-signed certificate, which
+  # is the operator's explicit choice and not the default.
+  mqtt_tls: bool?
+  mqtt_tls_insecure: bool?
   log_level: list(debug|info|notice|warning|error|fatal)
 
 image: stfncntr/{arch}-addon-sbfspot-mqtt

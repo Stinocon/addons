@@ -68,12 +68,14 @@ The Sunny Beam shows the plant's NetID and its own Bluetooth version, not this a
 | `mqtt_port` | `1883` | The broker's port. |
 | `mqtt_username` | *(empty)* | Broker credentials, only needed for a broker that is not the Supervisor's. |
 | `mqtt_password` | *(empty)* | Same. |
+| `mqtt_tls` | `false` | TLS for a broker that is not the Supervisor's local one. On, the client verifies the broker against the system CAs. |
+| `mqtt_tls_insecure` | `false` | Skip certificate verification, for a self-signed broker. Only meaningful with `mqtt_tls` on — the operator's explicit choice, not the default. |
 | `log_level` | `info` | `debug` passes `-v5` to SBFspot and prints the full configuration and data dump of every reading. Useful for a diagnosis, unreadable as a permanent setting. The other levels are accepted and behave like `info`: upstream has one switch for this, the quiet flag. |
 
 The MQTT credentials are not stored in the add-on configuration when the broker comes from the
 Supervisor: they are read from it at startup, written to `/data/mqtt.json` with mode 600, and
-excluded from backups. They are also kept out of SBFspot's publish command, which upstream builds
-as a shell string and prints in its log.
+excluded from backups. They never reach SBFspot at all — the reading leaves SBFspot as a CSV
+file, and only the program's own MQTT client sees the broker credentials.
 
 They do reach `mosquitto_pub` and `mosquitto_sub` as `-P` arguments — those clients cannot read a
 password from a file — and an argument is visible to processes in the same container and to
@@ -103,9 +105,11 @@ they sit on the device page, out of the way of a dashboard, because they are for
 rather than for watching the plant.
 
 Every key in the reading becomes a sensor, with two exceptions: the device identity keys
-(`InvSerial`, `InvName`, `InvClass`, `InvType`, `InvSwVer`, `Plantname`) go into the device
-registration instead, and a key the add-on has no mapping for is written to the log rather than
-invented.
+(`InvSerial`, `InvName`, `InvType`, `Plantname`) go into the device registration instead, and a
+key the add-on has no mapping for is written to the log rather than invented. The firmware
+version does not travel in the reading — the CSV has no column for it — so the program captures
+it with one best-effort verbose call after the first successful poll; the device page keeps
+showing it.
 
 That is also the limit of it, and it is worth saying plainly. The channels *asked for* are a fixed
 list in the generated configuration, and SBFspot answers every one of them — with `0` or `?` when
@@ -156,19 +160,24 @@ matters is excluding a sensor from the recorder.
   and [`Stinocon/sbfspot-mqtt`](https://github.com/Stinocon/sbfspot-mqtt), the program that drives
   it. The service scripts here do one thing the program cannot: ask the Supervisor where the MQTT
   broker is.
-- Each poll runs `SBFspot -ad0 -am0 -finq -mqtt`: spot data only, no archive read, no CSV export,
-  no database. The program receives the reading through SBFspot's own publisher hook, refuses
-  anything that is not a valid JSON object instead of publishing a truncated payload as a sensor
-  that never updates again, and repairs the one corruption upstream produces on its own — an empty
-  string value, which is what a field the inverter leaves empty arrives as.
+- Each poll runs `SBFspot -q -ad0 -am0 -finq`: spot data only, no archive read, no database. The
+  reading leaves SBFspot as a **spot CSV** written into a fresh temporary directory — upstream's
+  own machine-readable output — which the program parses and publishes. It deliberately does not
+  use upstream's MQTT publisher hook: that hook substituted the raw inverter data into a shell
+  command line and ran it with `system(3)`, so a single quote inside an inverter-reported string
+  would have executed as shell. A CSV is data, not code. A value the inverter does not report
+  (`N/A` in the CSV) is left out of the reading rather than published as a zero, and a row that
+  does not match its header is refused rather than misparsed.
 - The broker's address and credentials come from the Supervisor's MQTT service when the options
-  leave them empty, and reach the publisher from a mode-600 file rather than through the shell
-  string SBFspot builds.
+  leave them empty, and reach the program's own MQTT client from a mode-600 file. TLS is
+  optional (`mqtt_tls`) for a broker that is not the local one.
 - Discovery is published once, retained, from the first successful reading, and republished when
   the set of keys changes — a second string waking up, a firmware update. It is also re-published
-  at every start, so a changed sensor definition takes effect. A channel that stops appearing is
-  **retired**: its configuration is deleted from the broker rather than left describing an entity
-  whose value template resolves to nothing.
+  after the first successful reading of every start, so a changed sensor definition takes effect.
+  A channel that stops appearing is **retired**: its configuration is deleted from the broker
+  rather than left describing an entity whose value template resolves to nothing. Retirement
+  follows the reading's columns, not its values: a value the inverter did not report in one round
+  (`N/A`) leaves the key out of that reading but does not delete the entity.
 
 ## Known limitations
 

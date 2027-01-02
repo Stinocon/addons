@@ -27,6 +27,11 @@ mqtt_host="$(jq -r '.mqtt_host // ""' "${OPTIONS}")"
 mqtt_port="$(jq -r '.mqtt_port // 1883' "${OPTIONS}")"
 mqtt_username="$(jq -r '.mqtt_username // ""' "${OPTIONS}")"
 mqtt_password="$(jq -r '.mqtt_password // ""' "${OPTIONS}")"
+mqtt_tls="$(jq -r '.mqtt_tls // false' "${OPTIONS}")"
+mqtt_tls_insecure="$(jq -r '.mqtt_tls_insecure // false' "${OPTIONS}")"
+# Booleans arrive as strings from jq; normalize so a stray value cannot break the JSON write.
+[[ "${mqtt_tls}" == "true" ]] && mqtt_tls=true || mqtt_tls=false
+[[ "${mqtt_tls_insecure}" == "true" ]] && mqtt_tls_insecure=true || mqtt_tls_insecure=false
 
 if [[ -z "${mqtt_host}" ]]; then
     if ! bashio::services.available "mqtt"; then
@@ -55,10 +60,13 @@ jq -n \
     --argjson port "${mqtt_port}" \
     --arg username "${mqtt_username}" \
     --arg password "${mqtt_password}" \
+    --argjson tls "${mqtt_tls}" \
+    --argjson tls_insecure "${mqtt_tls_insecure}" \
     --arg topic "${STATE_TOPIC}" \
     --arg availability_topic "${AVAILABILITY_TOPIC}" \
     --arg discovery_prefix "homeassistant" \
     '{host: $host, port: $port, username: $username, password: $password,
+      tls: $tls, tls_insecure: $tls_insecure,
       topic: $topic, availability_topic: $availability_topic, discovery_prefix: $discovery_prefix}' \
     > "${MQTT}"
 chmod 600 "${MQTT}"

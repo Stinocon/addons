@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.3.0 - THE READING STOPS PASSING THROUGH A SHELL
+
+- **WHAT CHANGED**: `sbfspot-mqtt` moves to `v0.2.0`. The reading no longer reaches the program
+  through upstream's MQTT publisher hook. That hook substituted the raw inverter data into a
+  shell command line and ran it with `system(3)`, so a single quote inside an inverter-reported
+  string — the inverter's name above all — would have been executed as shell, as root, in a
+  container that shares the host network. The reading now leaves SBFspot as a **spot CSV**, which
+  the program parses and publishes itself: a CSV is data, not code, and nothing the inverter
+  reports ever reaches a shell. The `publish` subcommand, which existed only as that hook's
+  target, is gone. Two smaller things ride along: a value the inverter does not report is now
+  **left out of the reading instead of published as zero** (upstream's MQTT path wrote `0.0` for
+  a missing temperature), and the broker connection gained optional **TLS** (`mqtt_tls`,
+  `mqtt_tls_insecure`) for a broker that is not the Supervisor's local one.
+- **WHY**: the hook's command injection was inherited from upstream and could not be fixed from
+  inside the program — the shell ran before the program was ever invoked. The CSV is upstream's
+  own machine-readable output, written in the same poll, with the same values and units; moving
+  to it removes the injection, the malformed-JSON repair hack, and the read-back of the state
+  topic (the payload is in hand, so an older retained reading can no longer be mistaken for the
+  current one). Missing data becoming zero is exactly the kind of quiet wrongness an energy
+  dashboard should never see.
+- **UPDATING**: nothing to configure. The entities, their unique IDs, the MQTT topics and the
+  add-on options are unchanged, so history and dashboards keep working. The device page keeps
+  its firmware version: the program captures it with one best-effort verbose call after the first
+  successful poll, because the CSV does not carry it. Three payload-contract notes for anything
+  that templated off the state topic directly: `InvClass` and `InvSwVer` no longer arrive in the
+  reading (the firmware version reaches the device registration instead), and `InvSerial` is now
+  a JSON string rather than a number — it is an identifier, and a leading zero must survive it.
+  A plant name may now contain a quote (it only ever mattered to the shell command line); a
+  slash is still refused, because SBFspot builds the CSV's file name from it, and a line break in
+  any option value is refused outright. If you ran `sbfspot-mqtt publish` by hand outside the
+  add-on, that subcommand no longer exists — `discover` still takes a payload on stdin.
+
 ## 0.2.4 - THE HANG IS NAMED IN THE LOG
 
 - **WHAT CHANGED**: `sbfspot-mqtt` moves to `v0.1.5`. A poll killed by the 180 s bound is named
